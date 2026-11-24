@@ -70,9 +70,15 @@ class ServiceRetriever:
             raise type(e)(f"Failed to retrieve data from Pyserini server: {str(e)}") from e
 
         data = response.json()
-        # The response carries only the query text, so the qid comes from the
-        # original request.
-        retrieved_results = Request(query=Query(text=data["query"]["text"], qid=request.query.qid))
+        # The response carries only the query text, so the qid and any extra
+        # fields (context for the reranker) come from the original request.
+        retrieved_results = Request(
+            query=Query(
+                text=data["query"]["text"],
+                qid=request.query.qid,
+                extra_fields=dict(request.query.extra_fields),
+            )
+        )
 
         for candidate in data["candidates"]:
             # A single-field document comes back as a plain string (or null),
