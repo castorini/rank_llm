@@ -148,22 +148,11 @@ Try different settings of batch sizes, using the `--batch-size` parameter, inclu
 
 ## Reranking on Colab (Optional)
 
-If you don't have a local GPU, provision a Colab Pro **A100** runtime, driven from your own terminal with the [Colab CLI](https://github.com/googlecolab/google-colab-cli). Work through the steps in order.
-
-First, install the Colab CLI (Linux/macOS only). The first command that contacts Colab walks you through a one-time Google sign-in:
-
-```bash
-uv tool install google-colab-cli
-```
-
-Then provision an A100 and open a shell on it:
+If you don't have a local GPU, follow the [Colab walkthrough in the monoT5 guide](onboarding-monot5.md#reranking-on-colab-optional) (install the Colab CLI, provision a runtime, run `scripts/colab_setup.py`, and open a console), with one change: provision a Colab Pro **A100** instead of a T4:
 
 ```bash
 colab new -s rankllm --gpu A100
-colab console -s rankllm
 ```
-
-TODO: harmonize this description with the [Colab setup](onboarding-monot5.md#reranking-on-colab-optional) in the monoT5 guide.
 
 This session stays open through several long steps — installs, then loading and compiling a 7B model — so it's worth knowing what a dropped connection means before you hit one:
 
@@ -171,10 +160,10 @@ This session stays open through several long steps — installs, then loading an
 - `Session 'rankllm' appears to be lost (404/401)` means the VM itself is gone. There's nothing to reattach to; reprovision with `colab new` and start over.
 - To cut down on drops, keep your laptop from sleeping for the duration — on macOS: `caffeinate -i colab console -s rankllm` (this only holds sleep off while `colab console` is running; it exits, and normal sleep resumes, the moment that does — whether that's `exit`, Ctrl-C, or a dropped connection — so there's nothing to remember to turn off).
 
-Inside that shell, clone rank_llm and install it with the vLLM and Pyserini extras:
+`scripts/colab_setup.py` installs rank_llm with only the `pyserini` extra, so inside the console, add the vLLM extra:
 
 ```bash
-git clone https://github.com/castorini/rank_llm.git && cd rank_llm
+cd /content/rank_llm
 pip install -e '.[vllm,pyserini]' onnxruntime
 ```
 
@@ -185,10 +174,9 @@ pip install --force-reinstall "vllm==0.11.0" "torch==2.8.0" --extra-index-url ht
 pip install "transformers==4.55.4"
 ```
 
-Install JDK 21, which the Anserini/Pyserini first-stage retrieval needs:
+Point Pyserini at the JDK 21 that the setup script installed:
 
 ```bash
-apt-get install -y openjdk-21-jdk-headless
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 ```
 

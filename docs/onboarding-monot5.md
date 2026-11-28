@@ -240,19 +240,16 @@ You should see something like `GPU 0: Tesla T4 (UUID: ...)`.
 ### Set up the environment on the VM
 
 Environment setup is boilerplate, so it's prepackaged.
-[`scripts/colab_setup.py`](../scripts/colab_setup.py) installs JDK 21 (Pyserini sits on Anserini, which is Java), clones rank_llm, and pip-installs it with the `pyserini` extra.
+[`scripts/colab_setup.py`](../scripts/colab_setup.py) installs JDK 21 (Pyserini sits on Anserini, which is Java), clones rank_llm, and installs it with `uv` (as recommended in the [README](../README.md)) with the `pyserini` extra.
 Everything else the pipeline needs — the prebuilt index, the relevance judgments (qrels), `trec_eval` — Pyserini downloads and caches on first use.
-Fetch the script and send it to the session with an explicit timeout — installation takes a few minutes:
-
-TODO: don't need the `curl` since we're assuming that `rank_llm` has already been checked out?
+From the root of your rank_llm clone, send the script to the session with an explicit timeout — installation takes a few minutes:
 
 ```bash
-curl -fsSO https://raw.githubusercontent.com/castorini/rank_llm/main/scripts/colab_setup.py
-colab exec -s rankllm -f colab_setup.py --timeout 3600
+colab exec -s rankllm -f scripts/colab_setup.py --timeout 3600
 ```
 
-Do skim [the file](../scripts/colab_setup.py) — it's ~40 lines.
-Beyond the four setup commands, the one thing it has to work around is that the Colab kernel only forwards *Python-level* stdout: the OS-level output of child processes (`apt`, `git`, `pip`, `curl`) is invisible unless the script captures and re-prints it, which is what its small `sh()` helper does.
+Do skim [the file](../scripts/colab_setup.py) — it's ~50 lines.
+Beyond the setup commands, the one thing it has to work around is that the Colab kernel only forwards *Python-level* stdout: the OS-level output of child processes (`apt`, `git`, `curl`, `uv`) is invisible unless the script captures and re-prints it, which is what its small `sh()` helper does.
 Without that, a failing install would die silently and you'd have nothing to debug with.
 
 Wait for the final `setup ok`.
