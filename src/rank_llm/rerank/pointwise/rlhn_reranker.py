@@ -36,7 +36,9 @@ class RLHNReranker(PointwiseRankLLM):
 
         adapter = PeftConfig.from_pretrained(model)
         self._tokenizer = AutoTokenizer.from_pretrained(adapter.base_model_name_or_path)
-        dtype = torch.bfloat16 if device.startswith("cuda") else torch.float32
+        dtype = torch.float32
+        if device.startswith("cuda"):
+            dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
         base = AutoModelForSequenceClassification.from_pretrained(
             adapter.base_model_name_or_path, num_labels=1, dtype=dtype
         )
@@ -56,7 +58,9 @@ class RLHNReranker(PointwiseRankLLM):
         if passage is None:
             raise ValueError("Candidate document has no passage text")
         title = f"{doc['title']} " if doc.get("title") else ""
-        prompt = f"query: {result.query.text} passage: {title}{passage}"
+        prompt = self._inference_handler._format_template(
+            "body", {"query": result.query.text, "doc_content": title + passage}
+        )
         return prompt, self.get_num_tokens(prompt)
 
     @torch.no_grad()

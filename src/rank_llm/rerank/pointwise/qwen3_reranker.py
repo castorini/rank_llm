@@ -10,7 +10,6 @@ from rank_llm.data import Result
 from rank_llm.rerank.pointwise.pointwise_rankllm import PointwiseRankLLM
 
 TEMPLATES = files("rank_llm.rerank.prompt_templates")
-TASK = "Given a web search query, retrieve relevant passages that answer the query"
 
 
 class Qwen3Reranker(PointwiseRankLLM):
@@ -33,19 +32,21 @@ class Qwen3Reranker(PointwiseRankLLM):
             device=device,
             batch_size=batch_size,
         )
-        dtype = torch.bfloat16 if device.startswith("cuda") else torch.float32
+        dtype = torch.float32
+        if device.startswith("cuda"):
+            dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
         self._tokenizer = AutoTokenizer.from_pretrained(model, padding_side="left")
         self._llm = AutoModelForCausalLM.from_pretrained(model, dtype=dtype).to(device).eval()
         self._yes = self._tokenizer.convert_tokens_to_ids("yes")
         self._no = self._tokenizer.convert_tokens_to_ids("no")
+        body = self._inference_handler.template["body"]
+        prefix, rest = body.split("{query}")
+        middle, suffix = rest.split("{doc_content}")
         self._prefix = self._encode(
-            "<|im_start|>system\nJudge whether the Document meets the "
-            "requirements based on the Query and the Instruct provided. Note "
-            'that the answer can only be "yes" or "no".<|im_end|>\n'
-            "<|im_start|>user\n"
-        ) + self._encode(f"<Instruct>: {TASK}\n<Query>: ")
-        self._middle = self._encode("\n<Document>: ")
-        self._suffix = self._encode("<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n")
+            self._inference_handler.template["system_message"]
+        ) + self._encode(prefix)
+        self._middle = self._encode(middle)
+        self._suffix = self._encode(suffix)
 
     def _encode(self, text: str) -> list[int]:
         return self._tokenizer.encode(text, add_special_tokens=False)
