@@ -1,0 +1,2 @@
+method: pointwise
+body: "<Query>: {query}\n<Document>: {doc_content}"

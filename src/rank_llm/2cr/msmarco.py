@@ -53,6 +53,10 @@ models = {
         "rankgpt",
         "rankgptapeer",
         "lrl",
+        "qwen3_reranker_4b",
+        "qwen3_reranker_8b",
+        "rlhn_qwen2_5_3b",
+        "gaggle_reranker_3b",
     ],
     # MS MARCO v2 passage
     "msmarco-v2-passage": [

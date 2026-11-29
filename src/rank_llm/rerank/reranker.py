@@ -634,6 +634,26 @@ class Reranker:
                 batch_size=batch_size,
             )
             print(f"Completed loading {model_path}")
+        elif "qwen3-reranker" in model_path.lower() and not base_url:
+            from rank_llm.rerank.pointwise.qwen3_reranker import Qwen3Reranker
+
+            model_coordinator = Qwen3Reranker(
+                model=model_path,
+                prompt_template_path=kwargs.get("prompt_template_path")
+                or TEMPLATES / "qwen3_reranker_template.yaml",
+                device=kwargs.get("device", "cuda"),
+                batch_size=kwargs.get("batch_size", 4),
+            )
+        elif "qwen2.5-3b-rlhn-680k-reranker" in model_path.lower():
+            from rank_llm.rerank.pointwise.rlhn_reranker import RLHNReranker
+
+            model_coordinator = RLHNReranker(
+                model=model_path,
+                prompt_template_path=kwargs.get("prompt_template_path")
+                or TEMPLATES / "rlhn_reranker_template.yaml",
+                device=kwargs.get("device", "cuda"),
+                batch_size=kwargs.get("batch_size", 16),
+            )
         elif "gaggle-reranker" in model_path.lower():
             from rank_llm.rerank.pointwise.gaggle_reranker import GaggleReranker
 

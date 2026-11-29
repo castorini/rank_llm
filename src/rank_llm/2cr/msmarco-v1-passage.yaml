@@ -211,3 +211,59 @@ conditions:
         eval_key: dl20-passage
         scores:
           - nDCG@10: 0.6807
+  - name: qwen3_reranker_4b
+    display: "Qwen3-Reranker 4B"
+    display-html: "Qwen3-Reranker 4B"
+    display-row: "[4]"
+    command: python src/rank_llm/scripts/run_rank_llm.py --model_path=Qwen/Qwen3-Reranker-4B --top_k_candidates=100 --dataset=$topics --retrieval_method=bm25 --batch_size=4
+    topics:
+      - topic_key: dl19
+        eval_key: dl19-passage
+        scores:
+          - nDCG@10: 0.7411
+      - topic_key: dl20
+        eval_key: dl20-passage
+        scores:
+          - nDCG@10: 0.6895
+  - name: qwen3_reranker_8b
+    display: "Qwen3-Reranker 8B"
+    display-html: "Qwen3-Reranker 8B"
+    display-row: "[4]"
+    command: python src/rank_llm/scripts/run_rank_llm.py --model_path=Qwen/Qwen3-Reranker-8B --top_k_candidates=100 --dataset=$topics --retrieval_method=bm25 --batch_size=2
+    topics:
+      - topic_key: dl19
+        eval_key: dl19-passage
+        scores:
+          - nDCG@10: 0.7328
+      - topic_key: dl20
+        eval_key: dl20-passage
+        scores:
+          - nDCG@10: 0.6692
+  - name: rlhn_qwen2_5_3b
+    display: "RLHN Qwen2.5 3B"
+    display-html: "RLHN Qwen2.5 3B"
+    display-row: "[4]"
+    command: python src/rank_llm/scripts/run_rank_llm.py --model_path=rlhn/Qwen2.5-3B-rlhn-680K-reranker --top_k_candidates=100 --dataset=$topics --retrieval_method=bm25 --batch_size=16
+    topics:
+      - topic_key: dl19
+        eval_key: dl19-passage
+        scores:
+          - nDCG@10: 0.7407
+      - topic_key: dl20
+        eval_key: dl20-passage
+        scores:
+          - nDCG@10: 0.6794
+  - name: gaggle_reranker_3b
+    display: "Gaggle Reranker 3B"
+    display-html: "Gaggle Reranker 3B"
+    display-row: "[4]"
+    command: python src/rank_llm/scripts/run_rank_llm.py --model_path=castorini/gaggle-reranker-20261005 --top_k_candidates=100 --dataset=$topics --retrieval_method=bm25 --batch_size=16
+    topics:
+      - topic_key: dl19
+        eval_key: dl19-passage
+        scores:
+          - nDCG@10: 0.7545
+      - topic_key: dl20
+        eval_key: dl20-passage
+        scores:
+          - nDCG@10: 0.7226
