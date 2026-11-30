@@ -31,9 +31,7 @@ def make_result(fields=None):
         data_class=Result,
         data={
             "query": {"text": SUB_QUERY, "qid": "q1", "extra_fields": fields or {}},
-            "candidates": [
-                {"doc": {"contents": "A passage."}, "docid": "d1", "score": 0.5}
-            ],
+            "candidates": [{"doc": {"contents": "A passage."}, "docid": "d1", "score": 0.5}],
         },
     )
 
@@ -51,14 +49,10 @@ class TestACAReQueryBlocks(unittest.TestCase):
 
     def test_m1_reasoning_only(self):
         roles = query_role(load("acare_m1_template.yaml"), {"reasoning": REASONING})
-        self.assertEqual(
-            roles["query"], f"#Reasoning Trace: {REASONING}\n#Query: {SUB_QUERY}"
-        )
+        self.assertEqual(roles["query"], f"#Reasoning Trace: {REASONING}\n#Query: {SUB_QUERY}")
 
     def test_m2_global_query_only(self):
-        roles = query_role(
-            load("acare_m2_template.yaml"), {"global_query": GLOBAL_QUERY}
-        )
+        roles = query_role(load("acare_m2_template.yaml"), {"global_query": GLOBAL_QUERY})
         self.assertEqual(
             roles["query"],
             f"#Original Question (global query): {GLOBAL_QUERY}\n#Query: {SUB_QUERY}",
@@ -78,9 +72,7 @@ class TestACAReQueryBlocks(unittest.TestCase):
 
     def test_instruction_is_sent_as_system_role(self):
         template = load("acare_m3_template.yaml")
-        roles = query_role(
-            template, {"global_query": GLOBAL_QUERY, "reasoning": REASONING}
-        )
+        roles = query_role(template, {"global_query": GLOBAL_QUERY, "reasoning": REASONING})
         self.assertEqual(roles["system"], template["instruction"])
 
     def test_empty_field_drops_only_its_own_line(self):
@@ -94,9 +86,7 @@ class TestACAReQueryBlocks(unittest.TestCase):
         )
 
     def test_absent_field_behaves_like_empty(self):
-        roles = query_role(
-            load("acare_m3_template.yaml"), {"global_query": GLOBAL_QUERY}
-        )
+        roles = query_role(load("acare_m3_template.yaml"), {"global_query": GLOBAL_QUERY})
         self.assertEqual(
             roles["query"],
             f"#Original Question (global query): {GLOBAL_QUERY}\n#Query: {SUB_QUERY}",
@@ -135,9 +125,7 @@ class TestACAReAnswerTokens(unittest.TestCase):
                 {"positive": ["yes"], "negative": ["no"]},
                 name,
             )
-            PointwiseInferenceHandler(
-                template
-            )  # valid beside extra_fields / query_block
+            PointwiseInferenceHandler(template)  # valid beside extra_fields / query_block
 
     def test_pointwise_vllm_takes_them_from_the_template(self):
         handler = MagicMock()

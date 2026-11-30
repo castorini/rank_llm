@@ -215,9 +215,7 @@ def validate_rerank_payload(payload: Any) -> dict[str, Any]:
                 else:
                     for name, value in extra_fields.items():
                         if value is not None and not isinstance(value, str):
-                            errors.append(
-                                f"query.extra_fields.{name} must be a string or null"
-                            )
+                            errors.append(f"query.extra_fields.{name} must be a string or null")
         elif not isinstance(query, str):
             errors.append("query must be a string or an object with text")
 

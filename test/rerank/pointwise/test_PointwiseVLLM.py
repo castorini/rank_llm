@@ -127,9 +127,7 @@ if __name__ == "__main__":
 class _WordTokenizer(_MockTokenizer):
     """Counts every whitespace word of every message, with no ceiling."""
 
-    def apply_chat_template(
-        self, messages, add_generation_prompt=True, tokenize=True, **kwargs
-    ):
+    def apply_chat_template(self, messages, add_generation_prompt=True, tokenize=True, **kwargs):
         return [0] * (10 + sum(len(m.get("content", "").split()) for m in messages))
 
 
@@ -173,9 +171,7 @@ class TestPointwiseVLLMContextBudget(unittest.TestCase):
 
         mock_vllm = MagicMock()
         mock_vllm.get_tokenizer.return_value = _WordTokenizer()
-        templates = (
-            Path(__file__).resolve().parents[3] / "src/rank_llm/rerank/prompt_templates"
-        )
+        templates = Path(__file__).resolve().parents[3] / "src/rank_llm/rerank/prompt_templates"
         with patch(
             "rank_llm.rerank.pointwise.pointwise_vllm.VllmHandlerWithOpenAISDK",
             return_value=mock_vllm,
@@ -193,9 +189,7 @@ class TestPointwiseVLLMContextBudget(unittest.TestCase):
                 qid="q1",
                 extra_fields={"global_query": "g " * 80, "reasoning": "r " * 80},
             ),
-            candidates=[
-                Candidate(docid="d1", score=1.0, doc={"contents": "w " * 1000})
-            ],
+            candidates=[Candidate(docid="d1", score=1.0, doc={"contents": "w " * 1000})],
         )
         messages, n_tok = reranker.create_prompt(result, 0)
         self.assertLessEqual(n_tok, 300 - 8)

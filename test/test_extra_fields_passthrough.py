@@ -59,9 +59,7 @@ class TestExtraFieldsPayloadValidation(unittest.TestCase):
         )
 
     def test_object_of_strings_or_nulls_is_valid(self):
-        self.assertTrue(
-            self.validate({"global_query": "g", "reasoning": None})["valid"]
-        )
+        self.assertTrue(self.validate({"global_query": "g", "reasoning": None})["valid"])
 
     def test_non_object_or_non_string_values_are_invalid(self):
         for bad in ("bad", ["g"], {"global_query": 3}, {"reasoning": {"nested": "x"}}):
@@ -71,9 +69,7 @@ class TestExtraFieldsPayloadValidation(unittest.TestCase):
 class TestExtraFieldsSerialisation(unittest.TestCase):
     def test_empty_extra_fields_are_omitted_and_set_ones_are_kept(self):
         plain = Result(query=Query(text="q", qid="1"))
-        with_ctx = Result(
-            query=Query(text="q", qid="2", extra_fields={"global_query": "g"})
-        )
+        with_ctx = Result(query=Query(text="q", qid="2", extra_fields={"global_query": "g"}))
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory) / "r.json"
             DataWriter([plain, with_ctx]).write_in_json_format(str(out))

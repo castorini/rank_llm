@@ -31,9 +31,7 @@ class TestServiceRetrieverPyseriniParsing(unittest.TestCase):
         )
         return retriever.retrieve(
             dataset="msmarco-v2.1-doc",
-            request=Request(
-                query=Query(text="hello", qid="1234", extra_fields=extra_fields or {})
-            ),
+            request=Request(query=Query(text="hello", qid="1234", extra_fields=extra_fields or {})),
             k=2,
             host="http://localhost:8081",
         )

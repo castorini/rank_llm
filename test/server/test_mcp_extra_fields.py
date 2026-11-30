@@ -21,9 +21,7 @@ class TestMcpRerankExtraFields(unittest.TestCase):
         async def run():
             async with Client(mcp) as client:
                 listed = {tool.name: tool for tool in await client.list_tools()}
-                self.assertIn(
-                    "extra_fields", listed["rerank"].inputSchema["properties"]
-                )
+                self.assertIn("extra_fields", listed["rerank"].inputSchema["properties"])
                 await client.call_tool(
                     "rerank",
                     {
@@ -36,9 +34,7 @@ class TestMcpRerankExtraFields(unittest.TestCase):
 
         with patch.object(tools, "run_mcp_rerank", return_value=[]) as run_rerank:
             asyncio.run(run())
-        self.assertEqual(
-            run_rerank.call_args.kwargs["extra_fields"], {"reasoning": "a trace"}
-        )
+        self.assertEqual(run_rerank.call_args.kwargs["extra_fields"], {"reasoning": "a trace"})
 
 
 if __name__ == "__main__":

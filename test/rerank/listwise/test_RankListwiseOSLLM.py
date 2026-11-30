@@ -383,14 +383,10 @@ class TestRankListwiseOSLLM(unittest.TestCase):
         self.mock_vllm_handler_instance.generate_output_async = AsyncMock(
             return_value=("[4] [2]", 12, 3)
         )
-        asyncio.run(
-            model_coordinator.run_llm_async("rendered prompt", current_window_size=20)
-        )
+        asyncio.run(model_coordinator.run_llm_async("rendered prompt", current_window_size=20))
         kwargs = self.mock_vllm_handler_instance.generate_output_async.call_args.kwargs
         self.assertEqual(kwargs["min_tokens"], 1)
-        self.assertEqual(
-            kwargs["max_tokens"], model_coordinator._get_max_output_tokens(20)
-        )
+        self.assertEqual(kwargs["max_tokens"], model_coordinator._get_max_output_tokens(20))
 
     def test_use_logits_numeric_ids_respect_current_window(self):
         model_coordinator = RankListwiseOSLLM(

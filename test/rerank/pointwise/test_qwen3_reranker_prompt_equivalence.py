@@ -43,9 +43,7 @@ def load_tokenizer(model):
 
 def model_card_prompt(instruction, query_block, document):
     """The published Qwen3-Reranker recipe: prefix + formatted middle + suffix."""
-    middle = (
-        f"<Instruct>: {instruction}\n<Query>: {query_block}\n<Document>: {document}"
-    )
+    middle = f"<Instruct>: {instruction}\n<Query>: {query_block}\n<Document>: {document}"
     return PREFIX + middle + SUFFIX
 
 
@@ -72,15 +70,12 @@ class TestQwen3RerankerPromptEquivalence(unittest.TestCase):
 
     def assert_matches_model_card(self, instruction, query_block):
         expected = model_card_prompt(instruction, query_block, DOCUMENT)
-        text, ids = chat_template_prompt(
-            self.tokenizer, instruction, query_block, DOCUMENT
-        )
+        text, ids = chat_template_prompt(self.tokenizer, instruction, query_block, DOCUMENT)
         self.assertEqual(text, expected)
         expected_ids = (
             self.tokenizer.encode(PREFIX, add_special_tokens=False)
             + self.tokenizer.encode(
-                f"<Instruct>: {instruction}\n<Query>: {query_block}\n"
-                f"<Document>: {DOCUMENT}",
+                f"<Instruct>: {instruction}\n<Query>: {query_block}\n<Document>: {DOCUMENT}",
                 add_special_tokens=False,
             )
             + self.tokenizer.encode(SUFFIX, add_special_tokens=False)

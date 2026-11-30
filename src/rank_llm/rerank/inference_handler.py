@@ -23,15 +23,10 @@ def resolve_extra_field_values(
     sometimes absent (and None never reaches a prompt as the text "None").
     """
     available = available or {}
-    return {
-        name: "" if available.get(name) is None else available[name]
-        for name in declared
-    }
+    return {name: "" if available.get(name) is None else available[name] for name in declared}
 
 
-def compose_query_block(
-    template_text: str, query: str, field_values: dict[str, Any]
-) -> str:
+def compose_query_block(template_text: str, query: str, field_values: dict[str, Any]) -> str:
     """The `query` role text of a reranker-roles template's `query_block`.
 
     Template lines whose only placeholders are extra fields that resolve to
@@ -43,16 +38,12 @@ def compose_query_block(
     if empty:
         kept: list[str] = []
         for line in template_text.split("\n"):
-            placeholders = {
-                name for _, name, _, _ in formatter.parse(line) if name is not None
-            }
+            placeholders = {name for _, name, _, _ in formatter.parse(line) if name is not None}
             if placeholders and placeholders <= empty:
                 continue
             kept.append(line)
         template_text = "\n".join(kept)
-    return format_section(
-        template_text, "query_block", {"query": query, **field_values}
-    ).strip()
+    return format_section(template_text, "query_block", {"query": query, **field_values}).strip()
 
 
 def format_section(template_text: str, section: str, fmt_values: dict[str, Any]) -> str:
@@ -150,9 +141,7 @@ class BaseInferenceHandler(ABC):
                 f"placeholders of this template type; choose other names"
             )
         accepting = sorted(
-            key
-            for key, config in template_section.items()
-            if config.accepts_extra_fields
+            key for key, config in template_section.items() if config.accepts_extra_fields
         )
 
         if check_query:

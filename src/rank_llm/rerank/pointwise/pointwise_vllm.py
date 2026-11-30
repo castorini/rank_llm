@@ -192,9 +192,7 @@ class PointwiseVLLM(PointwiseRankLLM):
                 {"role": "system", "content": instruction},
                 {
                     "role": "query",
-                    "content": self._inference_handler._build_query_role_content(
-                        result, query
-                    ),
+                    "content": self._inference_handler._build_query_role_content(result, query),
                 },
                 {"role": "document", "content": ""},
             ]

@@ -73,9 +73,7 @@ class TestRubricRankerPrompt(unittest.TestCase):
         self.assertEqual(self.messages[0]["content"], self.template["system_message"])
 
     def test_user_message_matches_upstream_verbatim(self):
-        self.assertEqual(
-            self.messages[-1]["content"], upstream_user_message(self.template)
-        )
+        self.assertEqual(self.messages[-1]["content"], upstream_user_message(self.template))
 
     def test_query_intent_is_rendered(self):
         self.assertIn(f"[QUERY INTENT]\n{INTENT}", self.messages[-1]["content"])
@@ -144,9 +142,7 @@ class TestSetwiseSelectionParsing(unittest.TestCase):
                 ],
             },
         )
-        reordered = _Permuter().receive_permutation(
-            result, "[3] [1]", rank_start=0, rank_end=5
-        )
+        reordered = _Permuter().receive_permutation(result, "[3] [1]", rank_start=0, rank_end=5)
         self.assertEqual(
             [c.docid for c in reordered.candidates],
             ["d2", "d0", "d1", "d3", "d4"],

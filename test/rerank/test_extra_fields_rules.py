@@ -37,9 +37,7 @@ def result(extra_fields=None):
                 "qid": "q1",
                 "extra_fields": extra_fields or {},
             },
-            "candidates": [
-                {"doc": {"contents": "A passage."}, "docid": "d1", "score": 1.0}
-            ],
+            "candidates": [{"doc": {"contents": "A passage."}, "docid": "d1", "score": 1.0}],
         },
     )
 
@@ -100,9 +98,7 @@ class TestExtraFieldSections(unittest.TestCase):
         kwargs = dict(index=0, max_doc_tokens=100, tokenizer=FakeTokenizer())
         prompt = handler.generate_prompt(result({"intent": "find it"}), **kwargs)
         self.assertIn("Intent: find it", prompt)
-        messages = handler.generate_chat_messages(
-            result({"intent": "find it"}), **kwargs
-        )
+        messages = handler.generate_chat_messages(result({"intent": "find it"}), **kwargs)
         self.assertIn("Intent: find it", messages[-1]["content"])
         # Few-shot examples belong to other queries: the field renders empty.
         fewshot = handler.generate_prompt(
@@ -189,9 +185,7 @@ class TestEmptyExtraFieldValues(unittest.TestCase):
     }
 
     def query_role(self, extra_fields):
-        messages = PointwiseInferenceHandler(
-            dict(self.TEMPLATE)
-        ).generate_chat_messages(
+        messages = PointwiseInferenceHandler(dict(self.TEMPLATE)).generate_chat_messages(
             result(extra_fields), index=0, max_doc_tokens=100, tokenizer=FakeTokenizer()
         )
         return {m["role"]: m["content"] for m in messages}["query"]
@@ -204,17 +198,13 @@ class TestEmptyExtraFieldValues(unittest.TestCase):
 
 class TestMinOutputTokensKey(unittest.TestCase):
     def test_positive_integer_is_accepted_and_kept(self):
-        handler = SingleTurnListwiseInferenceHandler(
-            {**LISTWISE, "min_output_tokens": 1}
-        )
+        handler = SingleTurnListwiseInferenceHandler({**LISTWISE, "min_output_tokens": 1})
         self.assertEqual(handler.template["min_output_tokens"], 1)
 
     def test_other_values_are_rejected(self):
         for bad in (0, -2, "1", True, 1.5):
             with self.assertRaises(ValueError, msg=repr(bad)):
-                SingleTurnListwiseInferenceHandler(
-                    {**LISTWISE, "min_output_tokens": bad}
-                )
+                SingleTurnListwiseInferenceHandler({**LISTWISE, "min_output_tokens": bad})
 
 
 if __name__ == "__main__":
