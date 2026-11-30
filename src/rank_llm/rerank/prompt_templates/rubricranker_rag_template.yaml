@@ -6,12 +6,16 @@
 # as a user question. Same model, same five rubrics, same output contract:
 # at most ten identifiers, ranked, as "[4] [2] [7]".
 #
-# Serve with temperature 0.7, top_p 0.8, top_k 20, min_p 0 and thinking off,
-# and set window_size to the candidate depth so the set is judged in one pass.
+# Serve with temperature 0.7, top_p 0.8, top_k 20, min_p 0 and thinking off.
+# Set window_size to the candidate depth to judge the set in one pass, or below
+# it to slide windows over the candidates.
 method: "singleturn_listwise"
 # RubricRanker returns a subset of the window ("[4] [2] [7]", at most ten), not
 # a full permutation, so a backend must let it stop after one token.
 min_output_tokens: 1
+# A selector: unselected candidates are dropped, and sliding windows carry only
+# the selection (see rubricranker_template.yaml).
+subset_selection: true
 system_message: |-
   You are a high-quality document set selector for a retrieval-augmented QA system. Given a user question and a list of retrieved passages, select the best subset that jointly answers the question, then rank the selected passages from most to least useful.
 
