@@ -114,8 +114,8 @@ class MonoT5(PointwiseRankLLM):
             index=index,
             max_doc_tokens=max_doc_tokens,
             tokenizer=self._tokenizer,
-            num_few_shot_examples=self._num_few_shot_examples,
-            fewshot_exampels=self._examples,
+            num_fewshot_examples=self._num_few_shot_examples,
+            fewshot_examples=self._examples,
         )
 
         final_token_count = self.get_num_tokens(prompt)
