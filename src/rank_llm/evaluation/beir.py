@@ -108,21 +108,15 @@ def evaluate(run: Path, qrels: Path, output: Path) -> dict:
 
 
 def retrieve_bm25(dataset: str, k: int):
-    # Keep --help and artifact validation usable without Java or model dependencies.
-    from pyserini.search import get_qrels, get_topics
+    """Load RankLLM's canonical cache, falling back to Pyserini when needed."""
+    from pyserini.search import get_qrels
 
-    from rank_llm.retrieve.indices_dict import INDICES
-    from rank_llm.retrieve.pyserini_retriever import PyseriniRetriever
     from rank_llm.retrieve.retrieval_method import RetrievalMethod
+    from rank_llm.retrieve.retriever import Retriever
 
-    topics = get_topics(TOPICS[dataset])
     qrels = get_qrels(TOPICS[dataset])
-    requests = PyseriniRetriever(dataset, RetrievalMethod.BM25).retrieve(k=k)
-    titles = {str(qid): topic["title"] for qid, topic in topics.items()}
-    for request in requests:
-        if request.query.text != titles.get(str(request.query.qid)):
-            raise ValueError(f"Noncanonical query text for {request.query.qid}")
-    return requests, qrels, INDICES["bm25"][dataset]
+    requests = Retriever.from_dataset_with_prebuilt_index(dataset, RetrievalMethod.BM25, k=k)
+    return requests, qrels, "rank_llm_data/BM25 (cache with Pyserini fallback)"
 
 
 def prepare(dataset: str, output: Path, k: int = 100) -> dict:
@@ -148,7 +142,7 @@ def prepare(dataset: str, output: Path, k: int = 100) -> dict:
         "topics": TOPICS[dataset],
         "index": index,
         "retrieval_method": "bm25",
-        "retrieval_settings": "PyseriniRetriever defaults; no cached hits",
+        "retrieval_settings": "RankLLM DATASET cache; Pyserini fallback",
         "k": k,
         "coverage": coverage,
         "metrics": metrics,

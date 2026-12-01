@@ -1,8 +1,9 @@
 # Reusable BEIR benchmark candidates
 
-Prepare one BM25 candidate set per collection, then reuse it across rerankers.
-This separates CPU retrieval from GPU inference and makes the first-stage
-documents and evaluation judgments explicit inputs to comparisons.
+Load the existing BM25 candidate cache for a collection, then reuse it across
+rerankers. RankLLM downloads missing cache files from the
+`castorini/rank_llm_data` Hugging Face dataset and falls back to Pyserini only
+when a cache file is unavailable.
 
 Install RankLLM with the `pyserini` extra and JDK 21. From the repository root:
 
@@ -16,10 +17,8 @@ and `covid` (TREC-COVID); `prepare --help` lists all supported BEIR aliases.
 Each command evaluates one collection's test split. CQADupStack subcollections
 remain separate runs; this tool does not compute a BEIR-wide average.
 
-The command uses the existing `PyseriniRetriever` BM25 defaults and prebuilt
-index mappings, retrieving fresh hits rather than reading RankLLM's cached
-retrieval files. It does not add filtering or change retrieval parameters.
-Dataset access restrictions and index availability still apply.
+The command uses RankLLM's existing `Retriever` cache path and BEIR mappings;
+it does not introduce a second retrieval cache or retrieval implementation.
 
 The directory contains:
 
