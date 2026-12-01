@@ -235,7 +235,7 @@ class ListwiseRankLLM(RankLLM, ABC):
                         output_extraction_regex=self._inference_handler.template[
                             "output_extraction_regex"
                         ],
-                        subset_selection=self._selects_subset(),
+                        **self._selection_record(result, rank_start, rank_end),
                     )
                 )
         else:
@@ -265,7 +265,7 @@ class ListwiseRankLLM(RankLLM, ABC):
                         output_extraction_regex=self._inference_handler.template[
                             "output_extraction_regex"
                         ],
-                        subset_selection=self._selects_subset(),
+                        **self._selection_record(result, rank_start, rank_end),
                     )
                 )
         return self.receive_permutation(result, permutation, rank_start, rank_end, logging)
@@ -311,7 +311,7 @@ class ListwiseRankLLM(RankLLM, ABC):
                     output_extraction_regex=self._inference_handler.template[
                         "output_extraction_regex"
                     ],
-                    subset_selection=self._selects_subset(),
+                    **self._selection_record(result, rank_start, rank_end),
                 )
                 result.invocations_history.append(inference_invocation)
         else:
@@ -339,7 +339,7 @@ class ListwiseRankLLM(RankLLM, ABC):
                     output_extraction_regex=self._inference_handler.template[
                         "output_extraction_regex"
                     ],
-                    subset_selection=self._selects_subset(),
+                    **self._selection_record(result, rank_start, rank_end),
                 )
                 result.invocations_history.append(inference_invocation)
         result = self.receive_permutation(result, permutation, rank_start, rank_end, logging)
@@ -369,6 +369,30 @@ class ListwiseRankLLM(RankLLM, ABC):
         handler = getattr(self, "_inference_handler", None)
         template = getattr(handler, "template", None) or {}
         return template.get(SUBSET_SELECTION_KEY) is True
+
+    def _selection_record(self, result: Result, rank_start: int, rank_end: int) -> dict[str, Any]:
+        """Fields a selector call adds to its InferenceInvocation; empty otherwise.
+
+        Besides the flag, a selector call records how many candidates its
+        prompt showed. Response analysis uses that as the window size: counting
+        identifiers in the prompt would also count a template's example
+        identifiers, such as RubricRanker's "e.g. [2] [1] [4]".
+        """
+        if not self._selects_subset():
+            return {}
+        return {
+            "subset_selection": True,
+            "num_candidates": len(result.candidates[rank_start:rank_end]),
+        }
+
+    def _cost_stride(self) -> int:
+        """The window step the cost estimates assume.
+
+        A selector's step depends on how many candidates each window selects,
+        but every window takes in at least one new candidate, so its estimates
+        assume a step of 1: the most windows it can need.
+        """
+        return 1 if self._selects_subset() else self._stride
 
     def _num_selected(self, permutation: str, window_len: int) -> int:
         """How many candidates of a window the model's output names.
@@ -749,7 +773,7 @@ class ListwiseRankLLM(RankLLM, ABC):
         """
         # For every prompt generated for every query assume the max context size is used.
         num_prompts = self._count_windows(
-            rank_end, max(rank_start, 0), rank_end, self._window_size, self._stride
+            rank_end, max(rank_start, 0), rank_end, self._window_size, self._cost_stride()
         )
         input_token_count = num_q * num_prompts * (self._context_size - self.num_output_tokens())
         output_token_count = num_q * num_prompts * self.num_output_tokens()
@@ -779,11 +803,11 @@ class ListwiseRankLLM(RankLLM, ABC):
         input_token_count = 0
         output_token_count = 0
         window_size = self._window_size
-        stride = self._stride
+        # For a selector template the windows depend on its selections; this
+        # counts the most it can need (see _cost_stride).
+        stride = self._cost_stride()
         # Go through the retrieval result using the sliding window and count the number of tokens for generated prompts.
         # This is an estimated cost analysis since the actual prompts' length will depend on the ranking.
-        # For a selector template (subset_selection) the windows depend on its selections,
-        # so the count here assumes the fixed stride.
         rank_start = max(rank_start, 0)
         for result in tqdm(retrieved_results):
             end_pos = min(rank_end, len(result.candidates))

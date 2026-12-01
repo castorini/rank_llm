@@ -106,9 +106,11 @@ class ResponseAnalyzer:
         for result in self._data:
             for inference_invocation in result.invocations_history:
                 responses.append(inference_invocation.response)
-                num_passage = self._get_num_passages(
-                    inference_invocation.prompt, output_extraction_regex
-                )
+                num_passage = inference_invocation.num_candidates
+                if num_passage is None:
+                    num_passage = self._get_num_passages(
+                        inference_invocation.prompt, output_extraction_regex
+                    )
                 num_passages.append(int(num_passage))
                 subset_selection.append(bool(inference_invocation.subset_selection))
         return (
@@ -139,11 +141,14 @@ class ResponseAnalyzer:
             for entry in invocations_histories:
                 for inference_invocation in entry["invocations_history"]:
                     responses.append(inference_invocation["response"])
-                    num_passage = self._get_num_passages(
-                        inference_invocation["prompt"], output_extraction_regex
-                    )
+                    # Both are absent in files from templates that rank the
+                    # whole window.
+                    num_passage = inference_invocation.get("num_candidates")
+                    if num_passage is None:
+                        num_passage = self._get_num_passages(
+                            inference_invocation["prompt"], output_extraction_regex
+                        )
                     num_passages.append(int(num_passage))
-                    # Absent in files from templates that rank the whole window.
                     subset_selection.append(bool(inference_invocation.get("subset_selection")))
         return (
             responses,

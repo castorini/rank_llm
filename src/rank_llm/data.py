@@ -53,15 +53,19 @@ class InferenceInvocation:
     # `subset_selection` key), so a response that leaves candidates out is
     # complete rather than missing documents.
     subset_selection: bool = False
+    # Number of candidates the prompt showed; recorded for selector calls.
+    num_candidates: int | None = None
 
 
 def invocation_record(invocation: InferenceInvocation) -> dict[str, Any]:
     """Serialised form of a model call. ``subset_selection`` is written only
-    when true, so files from templates that rank the whole window are
-    unchanged."""
+    when true and ``num_candidates`` only when set, so files from templates
+    that rank the whole window are unchanged."""
     record = dict(invocation.__dict__)
     if not record.get("subset_selection"):
         record.pop("subset_selection", None)
+    if record.get("num_candidates") is None:
+        record.pop("num_candidates", None)
     return record
 
 

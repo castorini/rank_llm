@@ -78,19 +78,20 @@ SELECTOR_VALIDATION = 'r"^\\[\\d+\\]( \\[\\d+\\])*$"'
 SELECTOR_EXTRACTION = 'r"\\[(\\d+)\\]"'
 
 
-def selector_results(responses, subset_selection=True):
+def selector_results(responses, subset_selection=True, prompt=SELECTOR_PROMPT, num_candidates=None):
     return [
         Result(
             query=Query(text="q", qid=str(i)),
             invocations_history=[
                 InferenceInvocation(
-                    prompt=[{"role": "user", "content": SELECTOR_PROMPT}],
+                    prompt=[{"role": "user", "content": prompt}],
                     response=response,
                     input_token_count=10,
                     output_token_count=2,
                     output_validation_regex=SELECTOR_VALIDATION,
                     output_extraction_regex=SELECTOR_EXTRACTION,
                     subset_selection=subset_selection,
+                    num_candidates=num_candidates,
                 )
             ],
         )
@@ -118,21 +119,33 @@ class TestSubsetSelectionResponses(unittest.TestCase):
             counts, {"ok": 1, "wrong_format": 1, "repetition": 0, "missing_documents": 3}
         )
 
+    def test_recorded_window_size_ignores_example_ids_in_the_prompt(self):
+        # A one-candidate window: the suffix's example ids would make the
+        # prompt look like three candidates.
+        prompt = "I will provide you with 1 documents: [1] a\n\nSelect, e.g. [2] [1] [4]."
+        results = selector_results(["[1]", "[2]", "[4]"], prompt=prompt, num_candidates=1)
+        counts = ResponseAnalyzer.from_inline_results(results).count_errors()
+        self.assertEqual(
+            counts, {"ok": 1, "wrong_format": 2, "repetition": 0, "missing_documents": 0}
+        )
+
     def test_saved_files_carry_the_flag(self):
         with tempfile.TemporaryDirectory() as directory:
             selector = Path(directory) / "selector.json"
             ranking = Path(directory) / "ranking.json"
-            DataWriter(selector_results(self.RESPONSES)).write_inference_invocations_history(
-                str(selector)
-            )
+            DataWriter(
+                selector_results(self.RESPONSES, num_candidates=5)
+            ).write_inference_invocations_history(str(selector))
             DataWriter(
                 selector_results(self.RESPONSES, subset_selection=False)
             ).write_inference_invocations_history(str(ranking))
             calls = json.loads(selector.read_text())[0]["invocations_history"]
             self.assertIs(calls[0]["subset_selection"], True)
+            self.assertEqual(calls[0]["num_candidates"], 5)
             # Files from full-ranking templates keep their old shape.
             calls = json.loads(ranking.read_text())[0]["invocations_history"]
             self.assertNotIn("subset_selection", calls[0])
+            self.assertNotIn("num_candidates", calls[0])
             counts = ResponseAnalyzer.from_stored_files([str(selector)]).count_errors()
             self.assertEqual(counts, self.EXPECTED)
             counts = ResponseAnalyzer.from_stored_files([str(ranking)]).count_errors()
@@ -143,6 +156,7 @@ class TestSubsetSelectionResponses(unittest.TestCase):
         (ranking,) = serialize_data(selector_results(["[1]"], subset_selection=False))
         self.assertIs(selector["invocations_history"][0]["subset_selection"], True)
         self.assertNotIn("subset_selection", ranking["invocations_history"][0])
+        self.assertNotIn("num_candidates", ranking["invocations_history"][0])
 
 
 if __name__ == "__main__":

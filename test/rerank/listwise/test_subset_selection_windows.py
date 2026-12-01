@@ -114,6 +114,10 @@ class SelectionWindowsTest(unittest.TestCase):
         for path, (result, _) in self.run_both(outputs, 100).items():
             with self.subTest(path=path):
                 self.assertTrue(all(call.subset_selection for call in result.invocations_history))
+                self.assertEqual(
+                    [call.num_candidates for call in result.invocations_history],
+                    [20] * 5 + [14],
+                )
 
     def test_stride_is_not_used(self):
         outputs = ["[3] [1] [20] [5] [7] [9]"] + ["[1] [2]"] * 4 + ["[14] [3]"]
@@ -190,6 +194,49 @@ class PermutationWindowsUnchangedTest(unittest.TestCase):
         self.assertEqual(len(result.candidates), 100)
         self.assertEqual(sorted(docids(result)), sorted(ids(*range(100))))
         self.assertFalse(any(call.subset_selection for call in result.invocations_history))
+        self.assertTrue(all(call.num_candidates is None for call in result.invocations_history))
+
+
+class SelectorCostEstimateTest(unittest.TestCase):
+    """A selector window can take in as few as one new candidate, so the cost
+    estimates count windows with a step of 1 instead of the stride."""
+
+    CONTEXT, OUTPUT, PROMPT = 4096, 10, 100
+
+    def make(self, template, outputs=(), **window):
+        ranker, windows = make_ranker(template, list(outputs), **window)
+        ranker._context_size = self.CONTEXT
+        ranker.num_output_tokens = lambda: self.OUTPUT
+        ranker.cost_per_1k_token = lambda input_token: 1.0
+        ranker.get_num_tokens = lambda prompt: self.PROMPT
+        return ranker, windows
+
+    def test_estimates_count_the_most_windows_a_selector_can_need(self):
+        ranker, windows = self.make(rubric_template())
+        # 100 candidates, window 20, step 1: 81 windows.
+        _, tokens = ranker.get_ranking_cost_upperbound(num_q=2, rank_start=0, rank_end=100)
+        self.assertEqual(tokens, 2 * 81 * self.CONTEXT)
+        _, tokens = ranker.get_ranking_cost([make_request(100)], 0, 100)
+        self.assertEqual(tokens, 81 * (self.PROMPT + self.OUTPUT))
+        self.assertEqual(len(windows), 81)
+        self.assertEqual([(s, e) for s, e, _ in windows[:2]], [(80, 100), (79, 99)])
+        self.assertEqual(windows[-1][:2], (0, 20))
+
+    def test_bound_is_reached_when_every_window_keeps_everything(self):
+        everything = " ".join(f"[{i}]" for i in range(1, 21))
+        ranker, windows = self.make(rubric_template(), [everything] * 81)
+        with self.assertLogs("rank_llm.rerank.listwise.listwise_rankllm", level="WARNING"):
+            ranker.sliding_windows(make_request(100), 0, 100, 100)
+        self.assertEqual(len(windows), 81)
+
+    def test_estimates_for_other_templates_use_the_stride(self):
+        template = rubric_template()
+        del template["subset_selection"]
+        ranker, windows = self.make(template)
+        _, tokens = ranker.get_ranking_cost_upperbound(num_q=1, rank_start=0, rank_end=100)
+        self.assertEqual(tokens, 9 * self.CONTEXT)
+        ranker.get_ranking_cost([make_request(100)], 0, 100)
+        self.assertEqual(len(windows), 9)
 
 
 class SubsetSelectionKeyValidationTest(unittest.TestCase):
