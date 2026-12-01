@@ -44,7 +44,7 @@ class TestBeirBenchmark(unittest.TestCase):
             request.candidates.reverse()
         return [Result(request.query, request.candidates) for request in requests]
 
-    def run_benchmark(self, **kwargs):
+    def run_benchmark(self, model_path="test-model", **kwargs):
         with (
             patch.object(
                 beir_rerank, "create_coordinator", return_value=self.coordinator
@@ -53,7 +53,7 @@ class TestBeirBenchmark(unittest.TestCase):
                 beir.EvalFunction, "from_trec_runfile", return_value="ndcg_cut_10 all 0.7"
             ) as evaluate,
         ):
-            result = beir_rerank.benchmark(self.source, self.output, "test-model", **kwargs)
+            result = beir_rerank.benchmark(self.source, self.output, model_path, **kwargs)
         return result, factory, evaluate
 
     def test_same_candidates_full_depth_order_and_cleanup(self):
@@ -87,6 +87,22 @@ class TestBeirBenchmark(unittest.TestCase):
         for call in evaluate.call_args_list:
             self.assertEqual(call.args[1], str(self.output / "qrels.txt"))
         self.assertTrue((self.output / "invocations.json").is_file())
+
+    def test_lit5_dispatches_unequal_rankings_separately(self):
+        result, _, _ = self.run_benchmark(model_path="castorini/lit5-distill")
+        self.assertEqual(result["scope"], "full")
+        self.assertEqual(self.coordinator.rerank_batch.call_count, 2)
+        for call in self.coordinator.rerank_batch.call_args_list:
+            self.assertEqual(len(call.args[0]), 1)
+
+    def test_path_settings_are_serialized_in_manifest(self):
+        template = self.root / "template.yaml"
+        template.write_text("template", encoding="utf-8")
+        result, _, _ = self.run_benchmark(
+            settings={"prompt_template_path": template},
+        )
+        self.assertEqual(result["settings"]["prompt_template_path"], str(template))
+        self.assertTrue((self.output / "manifest.json").is_file())
 
     def test_tampered_artifacts_fail_before_loading_model(self):
         for name in beir.ARTIFACTS:

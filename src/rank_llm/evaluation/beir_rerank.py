@@ -56,6 +56,27 @@ def create_coordinator(model_path: str, settings: dict):
     return coordinator
 
 
+def json_safe(value):
+    """Convert path-like settings to values that can be stored in JSON."""
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, dict):
+        return {key: json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(item) for item in value]
+    return value
+
+
+def rerank_requests(coordinator, requests, model_path: str, **kwargs):
+    """Dispatch LiT5 requests separately because its backend requires equal lengths."""
+    if "lit5-" not in model_path.lower():
+        return list(coordinator.rerank_batch(requests, **kwargs))
+    results = []
+    for request in requests:
+        results.extend(coordinator.rerank_batch([request], **kwargs))
+    return results
+
+
 def validate_reranking(original, results, k):
     before = {str(request.query.qid): request for request in original}
     coverage = validate_records(results, set(before), k)
@@ -109,8 +130,10 @@ def benchmark(
         started = perf_counter()
         # Keep the original snapshot intact even if a backend mutates its input.
         nonempty = [copy.deepcopy(request) for request in requests if request.candidates]
-        results = coordinator.rerank_batch(
+        results = rerank_requests(
+            coordinator,
             nonempty,
+            model_path,
             rank_start=0,
             rank_end=source["k"],
             shuffle_candidates=False,
@@ -148,7 +171,7 @@ def benchmark(
         "query_ids": [str(request.query.qid) for request in requests],
         "scope": "full" if len(requests) == source["coverage"]["queries"] else "subset",
         "model": model_path,
-        "settings": settings,
+        "settings": json_safe(settings),
         "populate_invocations_history": populate_invocations_history,
         "coverage": coverage,
         "baseline_metrics": baseline,
