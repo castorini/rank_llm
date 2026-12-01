@@ -1,13 +1,15 @@
 """A dict query's `extra_fields` must survive normalization into Query.extra_fields."""
 
+import dataclasses
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
+from rank_llm.cli.adapters import serialize_data
 from rank_llm.cli.introspection import validate_rerank_payload
 from rank_llm.cli.operations import normalize_direct_rerank_input
-from rank_llm.data import DataWriter, Query, Result
+from rank_llm.data import Candidate, DataWriter, InferenceInvocation, Query, Result
 
 CANDIDATES = [{"docid": "d1", "score": 1.0, "text": "A passage."}]
 
@@ -79,6 +81,35 @@ class TestExtraFieldsSerialisation(unittest.TestCase):
             records[1]["query"],
             {"text": "q", "qid": "2", "extra_fields": {"global_query": "g"}},
         )
+
+    def test_cli_and_http_envelopes_omit_empty_extra_fields(self):
+        """serialize_data builds the CLI and HTTP rerank-results artifact."""
+        plain = Result(
+            query=Query(text="q", qid="1"),
+            candidates=[Candidate(docid="d1", score=0.5, doc={"contents": "c"})],
+            invocations_history=[
+                InferenceInvocation(
+                    prompt=[{"role": "user", "content": "p"}],
+                    response="[1]",
+                    input_token_count=3,
+                    output_token_count=1,
+                )
+            ],
+        )
+        with_ctx = Result(query=Query(text="q", qid="2", extra_fields={"global_query": "g"}))
+
+        records = serialize_data([plain, with_ctx])
+
+        self.assertEqual(records[0]["query"], {"text": "q", "qid": "1"})
+        self.assertEqual(
+            records[1]["query"],
+            {"text": "q", "qid": "2", "extra_fields": {"global_query": "g"}},
+        )
+        # Everything other than the empty extra_fields matches dataclasses.asdict.
+        expected = dataclasses.asdict(plain)
+        del expected["query"]["extra_fields"]
+        self.assertEqual(records[0], expected)
+        self.assertEqual(json.loads(json.dumps(records[0])), expected)
 
 
 if __name__ == "__main__":

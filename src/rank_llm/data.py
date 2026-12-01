@@ -16,9 +16,10 @@ class Query:
     extra_fields: dict[str, Any] = field(default_factory=dict)
 
 
-def _query_record(query: Query) -> dict[str, Any]:
+def query_record(query: Query) -> dict[str, Any]:
     """Serialised form of a query. Empty ``extra_fields`` are omitted so that
-    output files are unchanged for callers that never set them."""
+    output files and CLI/API responses are unchanged for callers that never
+    set them."""
     record = dict(query.__dict__)
     if not record.get("extra_fields"):
         record.pop("extra_fields", None)
@@ -106,7 +107,7 @@ class DataWriter:
             for info in d.invocations_history:
                 values.append(info.__dict__)
             aggregated_history.append(
-                {"query": _query_record(d.query), "invocations_history": values}
+                {"query": query_record(d.query), "invocations_history": values}
             )
         self._write_json_array(filename, aggregated_history)
 
@@ -128,7 +129,7 @@ class DataWriter:
         results = []
         for d in self._data:
             candidates = [candidate.__dict__ for candidate in d.candidates]
-            results.append({"query": _query_record(d.query), "candidates": candidates})
+            results.append({"query": query_record(d.query), "candidates": candidates})
         self._write_json_array(filename, results)
 
     def write_in_jsonl_format(self, filename: str):
@@ -136,7 +137,7 @@ class DataWriter:
             for d in self._data:
                 candidates = [candidate.__dict__ for candidate in d.candidates]
                 output = json.dumps(
-                    {"query": _query_record(d.query), "candidates": candidates},
+                    {"query": query_record(d.query), "candidates": candidates},
                     ensure_ascii=False,
                 )
                 f.write(output)
