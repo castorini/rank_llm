@@ -116,7 +116,23 @@ def retrieve_bm25(dataset: str, k: int):
 
     qrels = get_qrels(TOPICS[dataset])
     requests = Retriever.from_dataset_with_prebuilt_index(dataset, RetrievalMethod.BM25, k=k)
+    requests = remove_self_matches(requests)
     return requests, qrels, "rank_llm_data/BM25 (cache with Pyserini fallback)"
+
+
+def remove_self_matches(requests: list[Request]) -> list[Request]:
+    """Apply BEIR's rule that a query document is not a retrieval candidate."""
+    return [
+        Request(
+            request.query,
+            [
+                candidate
+                for candidate in request.candidates
+                if str(candidate.docid) != str(request.query.qid)
+            ],
+        )
+        for request in requests
+    ]
 
 
 def prepare(dataset: str, output: Path, k: int = 100) -> dict:

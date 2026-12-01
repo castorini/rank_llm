@@ -125,6 +125,16 @@ class TestBeirCandidates(unittest.TestCase):
             ):
                 beir.evaluate(Path("run"), Path("qrels"), self.output)
 
+    def test_self_matches_are_removed_before_scoring(self):
+        requests = [
+            Request(
+                Query("query", "q1"),
+                [Candidate("q1", 2.0, {"text": "self"}), Candidate("d1", 1.0, {})],
+            )
+        ]
+        filtered = beir.remove_self_matches(requests)
+        self.assertEqual([candidate.docid for candidate in filtered[0].candidates], ["d1"])
+
 
 if __name__ == "__main__":
     unittest.main()
