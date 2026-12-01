@@ -235,6 +235,7 @@ class ListwiseRankLLM(RankLLM, ABC):
                         output_extraction_regex=self._inference_handler.template[
                             "output_extraction_regex"
                         ],
+                        subset_selection=self._selects_subset(),
                     )
                 )
         else:
@@ -264,6 +265,7 @@ class ListwiseRankLLM(RankLLM, ABC):
                         output_extraction_regex=self._inference_handler.template[
                             "output_extraction_regex"
                         ],
+                        subset_selection=self._selects_subset(),
                     )
                 )
         return self.receive_permutation(result, permutation, rank_start, rank_end, logging)
@@ -309,6 +311,7 @@ class ListwiseRankLLM(RankLLM, ABC):
                     output_extraction_regex=self._inference_handler.template[
                         "output_extraction_regex"
                     ],
+                    subset_selection=self._selects_subset(),
                 )
                 result.invocations_history.append(inference_invocation)
         else:
@@ -336,6 +339,7 @@ class ListwiseRankLLM(RankLLM, ABC):
                     output_extraction_regex=self._inference_handler.template[
                         "output_extraction_regex"
                     ],
+                    subset_selection=self._selects_subset(),
                 )
                 result.invocations_history.append(inference_invocation)
         result = self.receive_permutation(result, permutation, rank_start, rank_end, logging)

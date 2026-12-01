@@ -49,6 +49,20 @@ class InferenceInvocation:
     token_usage: dict[str, Any] | None = None
     output_validation_regex: str | None = None
     output_extraction_regex: str | None = None
+    # True when the template selects a subset of the window (its
+    # `subset_selection` key), so a response that leaves candidates out is
+    # complete rather than missing documents.
+    subset_selection: bool = False
+
+
+def invocation_record(invocation: InferenceInvocation) -> dict[str, Any]:
+    """Serialised form of a model call. ``subset_selection`` is written only
+    when true, so files from templates that rank the whole window are
+    unchanged."""
+    record = dict(invocation.__dict__)
+    if not record.get("subset_selection"):
+        record.pop("subset_selection", None)
+    return record
 
 
 @dataclass
@@ -105,7 +119,7 @@ class DataWriter:
         for d in self._data:
             values = []
             for info in d.invocations_history:
-                values.append(info.__dict__)
+                values.append(invocation_record(info))
             aggregated_history.append(
                 {"query": query_record(d.query), "invocations_history": values}
             )

@@ -105,9 +105,11 @@ class TestExtraFieldsSerialisation(unittest.TestCase):
             records[1]["query"],
             {"text": "q", "qid": "2", "extra_fields": {"global_query": "g"}},
         )
-        # Everything other than the empty extra_fields matches dataclasses.asdict.
+        # Everything other than the empty extra_fields (and the unset
+        # subset_selection flag) matches dataclasses.asdict.
         expected = dataclasses.asdict(plain)
         del expected["query"]["extra_fields"]
+        del expected["invocations_history"][0]["subset_selection"]
         self.assertEqual(records[0], expected)
         self.assertEqual(json.loads(json.dumps(records[0])), expected)
 

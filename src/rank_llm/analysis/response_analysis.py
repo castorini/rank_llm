@@ -63,8 +63,44 @@ class ResponseAnalyzer:
         Returns:
             Tuple[List[str], List[int]]: A tuple object containing a list of responses and a list of corresponding numbers of passages.
         """
+        responses, num_passages, _, validation, extraction = self._collect_results_responses()
+        return responses, num_passages, validation, extraction
+
+    def read_saved_responses(self) -> tuple[list[str], list[int], str, str]:
+        """
+        Reads responses from the specified list of files and produces the total number of passages.
+
+        Returns:
+            Tuple[List[str], List[int]]: A tuple object containing a list of responses and a list of corresponding numbers of passages.
+        """
+        responses, num_passages, _, validation, extraction = self._collect_saved_responses()
+        return responses, num_passages, validation, extraction
+
+    def read_responses(self) -> tuple[list[str], list[int], str, str]:
+        """
+        Selects what read response class method to call depending on the input type.
+
+        Returns:
+            Tuple[List[str], List[int]]: A tuple object containing a list of responses and a list of corresponding numbers of passages.
+        """
+        responses, num_passages, _, validation, extraction = self._collect_responses()
+        return responses, num_passages, validation, extraction
+
+    def _collect_responses(self) -> tuple[list[str], list[int], list[bool], str, str]:
+        """Like read_responses, plus each call's subset_selection flag."""
+        if all(isinstance(item, str) for item in self._data):
+            return self._collect_saved_responses()
+        elif all(isinstance(item, Result) for item in self._data):
+            return self._collect_results_responses()
+        else:
+            raise ValueError("Input data must be a list of file paths or a list of Result objects.")
+
+    def _collect_results_responses(
+        self,
+    ) -> tuple[list[str], list[int], list[bool], str, str]:
         num_passages = []
         responses = []
+        subset_selection = []
         output_validation_regex = self._data[0].invocations_history[0].output_validation_regex
         output_extraction_regex = self._data[0].invocations_history[0].output_extraction_regex
         for result in self._data:
@@ -74,17 +110,21 @@ class ResponseAnalyzer:
                     inference_invocation.prompt, output_extraction_regex
                 )
                 num_passages.append(int(num_passage))
-        return responses, num_passages, output_validation_regex, output_extraction_regex
+                subset_selection.append(bool(inference_invocation.subset_selection))
+        return (
+            responses,
+            num_passages,
+            subset_selection,
+            output_validation_regex,
+            output_extraction_regex,
+        )
 
-    def read_saved_responses(self) -> tuple[list[str], list[int], str, str]:
-        """
-        Reads responses from the specified list of files and produces the total number of passages.
-
-        Returns:
-            Tuple[List[str], List[int]]: A tuple object containing a list of responses and a list of corresponding numbers of passages.
-        """
+    def _collect_saved_responses(
+        self,
+    ) -> tuple[list[str], list[int], list[bool], str, str]:
         num_passages = []
         responses = []
+        subset_selection = []
         with open(self._data[0]) as f:
             invocations_histories = json.load(f)
             output_validation_regex = invocations_histories[0]["invocations_history"][0][
@@ -103,21 +143,15 @@ class ResponseAnalyzer:
                         inference_invocation["prompt"], output_extraction_regex
                     )
                     num_passages.append(int(num_passage))
-        return responses, num_passages, output_validation_regex, output_extraction_regex
-
-    def read_responses(self) -> tuple[list[str], list[int], str, str]:
-        """
-        Selects what read response class method to call depending on the input type.
-
-        Returns:
-            Tuple[List[str], List[int]]: A tuple object containing a list of responses and a list of corresponding numbers of passages.
-        """
-        if all(isinstance(item, str) for item in self._data):
-            return self.read_saved_responses()
-        elif all(isinstance(item, Result) for item in self._data):
-            return self.read_results_responses()
-        else:
-            raise ValueError("Input data must be a list of file paths or a list of Result objects.")
+                    # Absent in files from templates that rank the whole window.
+                    subset_selection.append(bool(inference_invocation.get("subset_selection")))
+        return (
+            responses,
+            num_passages,
+            subset_selection,
+            output_validation_regex,
+            output_extraction_regex,
+        )
 
     def _validate_format(self, response: str, output_validation_regex: str) -> bool:
         output_validation_regex = ast.literal_eval(output_validation_regex)
@@ -184,7 +218,16 @@ class ResponseAnalyzer:
         output_validation_regex: str,
         output_extraction_regex: str,
         is_alphabetical: bool = False,
+        subset_selection: bool = False,
     ):
+        """Adds one response to stats_dict.
+
+        A response from a selector template (``subset_selection``) names a
+        subset of the window, so leaving candidates out is not counted as
+        missing documents: it is ok when it names each identifier at most once
+        (otherwise repetition) and only identifiers shown in the prompt
+        (otherwise wrong_format).
+        """
         if response is None:
             stats_dict["wrong_format"] += 1
             return
@@ -208,6 +251,17 @@ class ResponseAnalyzer:
             if verbose:
                 print(resp)
             stats_dict["wrong_format"] += 1
+            return
+        if subset_selection:
+            first = 0 if is_alphabetical else 1
+            if len(set(ranks)) < len(ranks):
+                stats_dict["repetition"] += 1
+            elif any(rank < first or rank >= first + num_passage for rank in ranks):
+                if verbose:
+                    print(resp)
+                stats_dict["wrong_format"] += 1
+            else:
+                stats_dict["ok"] += 1
             return
         if len(ranks) < num_passage:
             stats_dict["missing_documents"] += 1
@@ -238,9 +292,10 @@ class ResponseAnalyzer:
         (
             responses,
             num_passages,
+            subset_selection,
             output_validation_regex,
             output_extraction_regex,
-        ) = self.read_responses()
+        ) = self._collect_responses()
 
         stats_dict = {
             "ok": 0,
@@ -248,7 +303,9 @@ class ResponseAnalyzer:
             "repetition": 0,
             "missing_documents": 0,
         }
-        for resp, num_passage in zip(responses, num_passages, strict=True):
+        for resp, num_passage, selects in zip(
+            responses, num_passages, subset_selection, strict=True
+        ):
             self._process_response(
                 response=resp,
                 num_passage=num_passage,
@@ -257,6 +314,7 @@ class ResponseAnalyzer:
                 output_validation_regex=output_validation_regex,
                 output_extraction_regex=output_extraction_regex,
                 is_alphabetical=self._use_alpha,
+                subset_selection=selects,
             )
         if not normalize:
             return stats_dict

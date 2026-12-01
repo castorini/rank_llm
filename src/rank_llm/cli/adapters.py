@@ -3,7 +3,7 @@ from __future__ import annotations
 import dataclasses
 from typing import Any
 
-from rank_llm.data import Query, query_record
+from rank_llm.data import InferenceInvocation, Query, invocation_record, query_record
 
 
 def make_data_artifact(name: str, value: Any) -> dict[str, Any]:
@@ -23,10 +23,12 @@ def make_file_artifact(name: str, path: str) -> dict[str, Any]:
 
 
 def serialize_data(value: Any) -> Any:
-    # A query goes through the same serialiser as DataWriter, so an empty
-    # extra_fields is left out of CLI and HTTP responses too.
+    # Queries and model calls go through the same serialisers as DataWriter,
+    # so CLI and HTTP responses leave out the same empty fields.
     if isinstance(value, Query):
         return serialize_data(query_record(value))
+    if isinstance(value, InferenceInvocation):
+        return serialize_data(invocation_record(value))
     # Walk dataclass fields one level at a time rather than calling
     # dataclasses.asdict, which would turn a nested Query into a plain dict
     # before the check above could see it.

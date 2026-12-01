@@ -109,6 +109,12 @@ class SelectionWindowsTest(unittest.TestCase):
                 self.assertEqual(docids(result), ids(13, 2))
                 self.assertEqual(len(result.invocations_history), 6)
 
+    def test_each_call_is_recorded_as_a_selection(self):
+        outputs = ["[3] [1] [20] [5] [7] [9]"] + ["[1] [2]"] * 4 + ["[14] [3]"]
+        for path, (result, _) in self.run_both(outputs, 100).items():
+            with self.subTest(path=path):
+                self.assertTrue(all(call.subset_selection for call in result.invocations_history))
+
     def test_stride_is_not_used(self):
         outputs = ["[3] [1] [20] [5] [7] [9]"] + ["[1] [2]"] * 4 + ["[14] [3]"]
         seen = {}
@@ -183,6 +189,7 @@ class PermutationWindowsUnchangedTest(unittest.TestCase):
         self.assertEqual(len(windows), 9)
         self.assertEqual(len(result.candidates), 100)
         self.assertEqual(sorted(docids(result)), sorted(ids(*range(100))))
+        self.assertFalse(any(call.subset_selection for call in result.invocations_history))
 
 
 class SubsetSelectionKeyValidationTest(unittest.TestCase):
