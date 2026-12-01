@@ -1,0 +1,179 @@
+"""Prepare reusable BEIR candidates: python -m rank_llm.evaluation.beir prepare."""
+
+import argparse
+import hashlib
+import json
+import math
+import platform
+from datetime import UTC, datetime
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+from time import perf_counter
+
+from rank_llm.data import DataWriter, Request, Result
+from rank_llm.evaluation.trec_eval import EvalFunction
+from rank_llm.retrieve.topics_dict import TOPICS
+
+BEIR_DATASETS = tuple(key for key, topics in TOPICS.items() if topics.startswith("beir-"))
+ARTIFACTS = ("candidates.jsonl", "qrels.txt", "run.txt")
+
+
+def positive_int(value):
+    number = int(value)
+    if number <= 0:
+        raise argparse.ArgumentTypeError("must be greater than zero")
+    return number
+
+
+def sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def environment() -> dict:
+    packages = {}
+    for name in ("rank-llm", "pyserini", "torch", "transformers", "vllm"):
+        try:
+            packages[name] = version(name)
+        except PackageNotFoundError:
+            pass
+    return {"python": platform.python_version(), "packages": packages}
+
+
+def write_json(path: Path, value) -> None:
+    path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+
+def validate_records(records: list[Request | Result], expected_qids: set[str], k: int) -> dict:
+    """Allow short/empty rankings, but never silently lose a query or duplicate a document."""
+    seen = set()
+    counts = []
+    for record in records:
+        qid = str(record.query.qid)
+        if not qid or any(char.isspace() for char in qid) or qid in seen:
+            raise ValueError(f"Invalid or duplicate query ID: {qid!r}")
+        seen.add(qid)
+        docids = set()
+        for candidate in record.candidates:
+            docid = str(candidate.docid)
+            if not docid or any(char.isspace() for char in docid) or docid in docids:
+                raise ValueError(f"Invalid or duplicate document ID for query {qid}: {docid!r}")
+            if not math.isfinite(candidate.score):
+                raise ValueError(f"Non-finite score for query {qid}, document {docid}")
+            docids.add(docid)
+        if len(docids) > k:
+            raise ValueError(f"Query {qid} has {len(docids)} candidates, exceeding k={k}")
+        counts.append(len(docids))
+    if seen != expected_qids:
+        raise ValueError(
+            f"Query coverage mismatch: missing={sorted(expected_qids - seen)}, "
+            f"unexpected={sorted(seen - expected_qids)}"
+        )
+    if not counts or not any(counts):
+        raise ValueError("No candidates to evaluate")
+    return {
+        "queries": len(counts),
+        "candidates": sum(counts),
+        "min_candidates": min(counts),
+        "max_candidates": max(counts),
+        "empty_queries": counts.count(0),
+        "short_queries": sum(count < k for count in counts),
+    }
+
+
+def write_run(path: Path, records: list[Request | Result]) -> None:
+    """Encode list order with unique scores: trec_eval sorts scores, not the rank column.
+
+    Raw model/retrieval scores remain in the JSONL. Rank-derived scores avoid
+    evaluator tie-breaking changing the actual reranker output order.
+    """
+    with path.open("w", encoding="utf-8") as stream:
+        for record in records:
+            for rank, candidate in enumerate(record.candidates, 1):
+                stream.write(f"{record.query.qid} Q0 {candidate.docid} {rank} {-rank} rank_llm\n")
+
+
+def evaluate(run: Path, qrels: Path, output: Path) -> dict:
+    text = EvalFunction.from_trec_runfile(str(run), str(qrels), ["-c", "-m", "ndcg_cut.10"])
+    (output / "evaluation.txt").write_text(text + "\n", encoding="utf-8")
+    matches = [
+        line.split() for line in text.splitlines() if line.split()[:2] == ["ndcg_cut_10", "all"]
+    ]
+    if len(matches) != 1 or len(matches[0]) != 3:
+        raise ValueError("trec_eval did not return exactly one aggregate ndcg_cut_10 result")
+    score = float(matches[0][2])
+    if not math.isfinite(score) or not 0 <= score <= 1:
+        raise ValueError(f"Invalid nDCG@10: {score}")
+    return {"ndcg_cut_10": score}
+
+
+def retrieve_bm25(dataset: str, k: int):
+    # Keep --help and artifact validation usable without Java or model dependencies.
+    from pyserini.search import get_qrels, get_topics
+
+    from rank_llm.retrieve.indices_dict import INDICES
+    from rank_llm.retrieve.pyserini_retriever import PyseriniRetriever
+    from rank_llm.retrieve.retrieval_method import RetrievalMethod
+
+    topics = get_topics(TOPICS[dataset])
+    qrels = get_qrels(TOPICS[dataset])
+    requests = PyseriniRetriever(dataset, RetrievalMethod.BM25).retrieve(k=k)
+    titles = {str(qid): topic["title"] for qid, topic in topics.items()}
+    for request in requests:
+        if request.query.text != titles.get(str(request.query.qid)):
+            raise ValueError(f"Noncanonical query text for {request.query.qid}")
+    return requests, qrels, INDICES["bm25"][dataset]
+
+
+def prepare(dataset: str, output: Path, k: int = 100) -> dict:
+    if dataset not in BEIR_DATASETS or k <= 0:
+        raise ValueError("Expected a BEIR dataset alias and positive k")
+    # An existing directory may contain an earlier experiment: never replace it.
+    output.mkdir(parents=True, exist_ok=False)
+    started = perf_counter()
+    requests, qrels, index = retrieve_bm25(dataset, k)
+    retrieval_seconds = perf_counter() - started
+    coverage = validate_records(requests, {str(qid) for qid in qrels}, k)
+    DataWriter(requests).write_in_jsonl_format(str(output / "candidates.jsonl"))
+    write_run(output / "run.txt", requests)
+    with (output / "qrels.txt").open("w", encoding="utf-8") as stream:
+        for qid, judgments in qrels.items():
+            for docid, relevance in judgments.items():
+                stream.write(f"{qid} 0 {docid} {int(relevance)}\n")
+    metrics = evaluate(output / "run.txt", output / "qrels.txt", output)
+    manifest = {
+        "schema_version": 1,
+        "kind": "beir_candidates",
+        "dataset": dataset,
+        "topics": TOPICS[dataset],
+        "index": index,
+        "retrieval_method": "bm25",
+        "retrieval_settings": "PyseriniRetriever defaults; no cached hits",
+        "k": k,
+        "coverage": coverage,
+        "metrics": metrics,
+        "retrieval_seconds": retrieval_seconds,
+        "created_at": datetime.now(UTC).isoformat(),
+        "environment": environment(),
+        "sha256": {name: sha256(output / name) for name in ARTIFACTS},
+    }
+    # Written last: a failed retrieval/evaluation cannot look like a completed bundle.
+    write_json(output / "manifest.json", manifest)
+    return manifest
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Reproducible BEIR benchmark artifacts")
+    commands = parser.add_subparsers(dest="command", required=True)
+    command = commands.add_parser("prepare", help="Retrieve and evaluate reusable BM25 candidates")
+    command.add_argument("--dataset", choices=BEIR_DATASETS, required=True)
+    command.add_argument("--k", type=positive_int, default=100)
+    command.add_argument(
+        "--output-dir", type=Path, required=True, help="New directory; must not exist"
+    )
+    args = parser.parse_args(argv)
+    print(json.dumps(prepare(args.dataset, args.output_dir, args.k), indent=2))
+
+
+if __name__ == "__main__":
+    main()
