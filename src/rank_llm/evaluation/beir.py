@@ -171,8 +171,53 @@ def main(argv=None):
     command.add_argument(
         "--output-dir", type=Path, required=True, help="New directory; must not exist"
     )
+    command = commands.add_parser("rerank", help="Rerank a frozen candidate bundle and evaluate")
+    command.add_argument("--candidates-dir", type=Path, required=True)
+    command.add_argument(
+        "--output-dir", type=Path, required=True, help="New directory; must not exist"
+    )
+    command.add_argument("--model-path", required=True)
+    command.add_argument(
+        "--num-queries", type=positive_int, help="Smoke test: evaluate only this prefix"
+    )
+    command.add_argument("--batch-size", type=positive_int, default=1)
+    command.add_argument("--context-size", type=positive_int)
+    command.add_argument("--window-size", type=positive_int, default=20)
+    command.add_argument("--stride", type=positive_int, default=10)
+    command.add_argument("--num-gpus", type=positive_int, default=1)
+    command.add_argument("--device", default="cuda", choices=("cuda", "cpu", "mps"))
+    command.add_argument("--prompt-template-path")
+    command.add_argument("--populate-invocations-history", action="store_true")
     args = parser.parse_args(argv)
-    print(json.dumps(prepare(args.dataset, args.output_dir, args.k), indent=2))
+    if args.command == "prepare":
+        result = prepare(args.dataset, args.output_dir, args.k)
+    else:
+        from rank_llm.evaluation.beir_rerank import benchmark
+
+        if args.stride > args.window_size:
+            parser.error("stride must not exceed window_size")
+        settings = {
+            name: getattr(args, name)
+            for name in (
+                "batch_size",
+                "context_size",
+                "window_size",
+                "stride",
+                "num_gpus",
+                "device",
+                "prompt_template_path",
+            )
+            if getattr(args, name) is not None
+        }
+        result = benchmark(
+            args.candidates_dir,
+            args.output_dir,
+            args.model_path,
+            settings,
+            args.num_queries,
+            args.populate_invocations_history,
+        )
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":
