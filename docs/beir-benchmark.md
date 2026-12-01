@@ -98,3 +98,20 @@ alone do not pin moving Hugging Face revisions; retain the resolved checkpoint
 revision and hardware details alongside published experiments. The next step
 toward a BEIR results matrix is to run this workflow across collections and
 report each collection separately before choosing an aggregation policy.
+
+## Summarize comparable runs
+
+```bash
+python -m rank_llm.evaluation.beir summarize \
+  --runs experiments/scifact-gaggle experiments/scifact-rankzephyr \
+  --output-file experiments/summary.json
+```
+
+This prints a Markdown table with each model's nDCG@10, the BM25 baseline and
+the difference. The optional JSON report also includes experiment paths and
+reranking time; an existing report is never overwritten.
+
+Runs for the same collection must use identical saved candidates, judgments,
+query IDs, depth and baseline ordering. Modified artifacts and incompatible
+runs are rejected. Different collections get separate rows, and smoke tests
+stay labeled as subsets. No overall BEIR average or significance claim is made.

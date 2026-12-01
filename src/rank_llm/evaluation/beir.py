@@ -198,7 +198,22 @@ def main(argv=None):
     command.add_argument("--device", default="cuda", choices=("cuda", "cpu", "mps"))
     command.add_argument("--prompt-template-path")
     command.add_argument("--populate-invocations-history", action="store_true")
+    command = commands.add_parser("summarize", help="Tabulate comparable reranking experiments")
+    command.add_argument("--runs", type=Path, nargs="+", required=True)
+    command.add_argument(
+        "--output-file", type=Path, help="Optional new JSON report; never overwritten"
+    )
     args = parser.parse_args(argv)
+    if args.command == "summarize":
+        from rank_llm.evaluation.beir_summary import markdown_table, summarize
+
+        rows = summarize(args.runs)
+        if args.output_file:
+            with args.output_file.open("x", encoding="utf-8") as stream:
+                json.dump(rows, stream, indent=2, allow_nan=False)
+                stream.write("\n")
+        print(markdown_table(rows))
+        return
     if args.command == "prepare":
         result = prepare(args.dataset, args.output_dir, args.k)
     else:
