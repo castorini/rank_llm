@@ -228,6 +228,7 @@ More specifically, we are interested in the `ndcg_cut_10` score for RankZephyr o
 | RankZephyr DL19 | Frequency |
 |-----------------|-----------|
 | 0.7856          | 1         |
+| 0.7817          | 1         |
 | 0.7798          | 4         |
 | 0.7795          | 1         |
 
@@ -242,6 +243,7 @@ More specifically, we are interested in the `ndcg_cut_10` score for RankZephyr o
 | 0.8162          | 3         |
 | 0.8154          | 2         |
 | 0.8151          | 1         |
+| 0.8147          | 1         |
 | 0.8144          | 2         |
 
 For each result, if it is present in the corresponding table above, please increase its frequency by 1. 
@@ -272,3 +274,4 @@ After editing the tables above, add a log entry here as well like the previous g
 + Results reproduced by [@ricky42613](https://github.com/ricky42613) on 2026-10-29 (commit [`1bb8b71`](https://github.com/castorini/rank_llm/commit/1bb8b711a5c9d84e36ce0f0834f598d46426d370))
 + Results reproduced by [@nabirarashid](https://github.com/nabirarashid) on 2026-11-12 (commit [`0fd5678`](https://github.com/castorini/rank_llm/commit/0fd5678ffc43488531ba26a42f367d42480a75ec))
 + Results reproduced by [@tanvirsarao](https://github.com/tanvirsarao) on 2026-11-18 (commit [`e4d3035`](https://github.com/castorini/rank_llm/commit/e4d3035b024f353632598d862c0b0b40c3ccd496))
++ Results reproduced by [@Quaden2307](https://github.com/Quaden2307) on 2026-12-01 (commit [`143ace0`](https://github.com/castorini/rank_llm/commit/143ace067bc6bc782a950d71b80e0777dcb4fc7c))
