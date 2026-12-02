@@ -174,6 +174,12 @@ pip install --force-reinstall "vllm==0.11.0" "torch==2.8.0" --extra-index-url ht
 pip install "transformers==4.55.4"
 ```
 
+These pins downgrade `huggingface_hub`, which breaks Colab's preinstalled `kernels` package (`rank-llm rerank` then fails with `cannot import name 'IncompleteSnapshotError'`). rank_llm doesn't need it, so remove it:
+
+```bash
+pip uninstall -y kernels
+```
+
 Point Pyserini at the JDK 21 that the setup script installed:
 
 ```bash
