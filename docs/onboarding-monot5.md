@@ -137,6 +137,9 @@ However, compare against the nDCG@10 score of 0.5058 with BM25 alone: the rerank
 This improvement &mdash; a "cheap" first stage to narrow the field, a "smarter" (but more computationally expensive) reranker to improve the ranking &mdash; is the entire point of the retrieve-then-rerank architecture (and multi-stage retrieval in general).
 In subsequent lessons, we'll build on this idea to introduce listwise rerankers.
 
+You'll want to record somewhere the scores you get:
+At the end of the lesson, we'll ask you to send a PR documenting your reproduction attempt; the score will be needed there.
+
 ### TREC DL20
 
 Now run the same pipeline on TREC DL20:
@@ -161,6 +164,9 @@ ndcg_cut_10             all     0.6771
 The same pattern holds for DL20: compared with the corresponding BM25 + monoT5 result in Table 1, row (1), the result here is also expected to be slightly lower.
 However, we've substantively improved over the BM25 baseline, which achieves an nDCG@10 of 0.4796.
 
+You'll want to record somewhere the scores you get:
+At the end of the lesson, we'll ask you to send a PR documenting your reproduction attempt; the score will be needed there.
+
 ## BYOGPU
 
 BYOGPU stands for "Bring Your Own GPU".
@@ -178,7 +184,7 @@ However, we can offer two alternatives:
 - Purchase a [Google Colab Pro](https://colab.research.google.com/) subscription for $13.99 CAD.
 - Start with free credits offered by [Modal](http://modal.com/).
 
-To be clear, for this lesson, monoT5 can be run on Google Colab using the _free_ T4 GPU, but nothing else in the sequence.
+To be clear, for this lesson, monoT5 can be run on Google Colab using the _free_ T4 GPU, but subsequent lessons in the sequence require a more capable GPU that's not available on the free tier.
 
 Obviously, _free_ (via Modal) is better than having to pay (via Google Colab Pro).
 However, just recognize that Modal is a startup, and terms of the offer might arbitrarily change...
@@ -190,7 +196,7 @@ Instructions for both are provided below.
 ## Reranking on Colab (Optional)
 
 A GPU speeds up monoT5 reranking, and the [Google Colab CLI](https://github.com/googlecolab/google-colab-cli) is the easiest way to access one if you don't have suitable hardware locally.
-It lets you provision Colab GPU runtimes, run code on them, and pull results back — all from your own terminal, no browser notebook involved.
+It lets you provision Colab GPU runtimes, run code on them, and pull results back &mdash; all from your own terminal, no browser notebook involved.
 
 The CLI supports **Linux and macOS only** (no Windows).
 Install it with `uv`:
@@ -237,7 +243,7 @@ echo "import subprocess; print(subprocess.check_output(['nvidia-smi', '-L'], tex
 
 You should see something like `GPU 0: Tesla T4 (UUID: ...)`.
 
-### Set up the environment on the VM
+### Setting Up the Environment on Colab
 
 Environment setup is boilerplate, so it's prepackaged as [`scripts/colab_setup.py`](../scripts/colab_setup.py).
 The script installs JDK 21 (Pyserini sits on Anserini, which is Java), clones `rank_llm`, and installs it with `uv` (as recommended in the [README](../README.md)) with the `pyserini` and `vllm` extras.
@@ -254,7 +260,7 @@ Without that, a failing install would die silently and you'd have nothing to deb
 
 Wait for the final `setup ok`.
 
-### Run the pipeline, line by line
+### Running the Reranking Pipeline on Colab
 
 You should run the actual experiment interactively, not through a wrapper.
 The command `colab ssh` opens an SSH shell on the VM:
@@ -273,7 +279,7 @@ tar czf /content/rerank_results.tar.gz -C /content/rank_llm rerank_results
 exit
 ```
 
-### Download the results and clean up
+### Wrapping Up on Colab
 
 Back on your machine, pull the archive, unpack it, and poke around — these are the same artifacts you'll be working with throughout onboarding:
 
@@ -305,7 +311,7 @@ modal setup
 
 On Intel Macs, the CLI currently needs a cbor2 pin: `uv tool install --python 3.12 --with "cbor2<6" modal` (reported by [@GuranshSinghKohli](https://github.com/GuranshSinghKohli)).
 
-### Set up the environment
+### Setting Up the Environment on Modal
 
 Environment setup is prepackaged in [`scripts/modal_setup.py`](../scripts/modal_setup.py).
 From the root of your rank_llm clone, run the setup check:
@@ -328,7 +334,7 @@ The vLLM parts matter in the later lessons, not for monoT5:
 - The Modal Volume `rank-llm-onboarding-cache`, mounted at `/cache`, keeps model weights and indexes across sessions, so they download once.
 - The image copies your clone's `src/`, so the commit for your reproduction log entry is your local HEAD; commit or stash any changes under `src/` first.
 
-### Run the pipeline, line by line
+### Running the Reranking Pipeline on Modal
 
 Open a shell on an A100 with that image and volume:
 
@@ -359,7 +365,7 @@ cp -r rerank_results /cache/
 exit
 ```
 
-### Download the results and clean up
+### Wrapping Up on Modal
 
 Back on your machine, pull the results from the volume and poke around:
 
@@ -375,14 +381,32 @@ modal app list
 modal billing report --for today
 ```
 
-## Wrapping Up
+## Adding to the Reproduction Log
 
-That's it!
-Follow the instructions below to add an entry to the reproduction log, then go on to [the RankZephyr guide](onboarding-rz.md).
+Before you move on to [the RankZephyr lesson](onboarding-rz.md), record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
+
+Add your `ndcg_cut_10` score for DL19 and DL20 to the tables below (under "Observed Scores").
+For each result, if it is present in the table, increase its frequency by 1.
+If a result is not present, add a new row (in sorted order) to the corresponding table with frequency 1.
+
+Then add a log entry:
+
++ Follow the same format as the existing entries:
+  Use the commit you checked out for this lesson, which must be on RankLLM's `main` branch.
+  Link to `castorini/rank_llm`, using the full commit hash in the URL and its first seven hexadecimal characters as the link text.
++ Provide details about your setup in the description of your pull request (e.g., Colab or Modal, operating system, environment and configuration, etc.).
++ Provide some indication of success (e.g., everything worked) or document issues you encountered.
++ Confirm that your new entry is chronologically sorted in ascending order by reproduction date (oldest first).
++ Include additional edits in the pull request if you think this lesson can be improved (e.g., you caught a typo or think a clarification is warranted).
++ Make sure that your diffs are clean.
+  Unless you have explicitly modified the lesson (per above), your diff for each page should contain only your new log entry and modifications to the observed score table, nothing else.
+
+Do _not_ send a separate pull request for each lesson in the onboarding path; instead, send a single pull request for all edits.
+If you have any questions, look at previous pull requests for examples.
 
 ## Reproduction Log[*](https://github.com/castorini/pyserini/blob/master/docs/reproducibility.md)
 
-After completing this guide, add your `ndcg_cut_10` for runs on both DL19 and DL20 to the tables below, then add a log entry beneath them following the convention from the previous onboarding guides.
+### Observed Scores
 
 | monoT5 DL19 | Frequency |
 |-------------|-----------|
@@ -392,10 +416,7 @@ After completing this guide, add your `ndcg_cut_10` for runs on both DL19 and DL
 |-------------|-----------|
 | 0.6771      | 8         |
 
-For each result, if it is present in the corresponding table above, please increase its frequency by 1.
-If a result is not present, add a new row (in sorted order) to the corresponding table with frequency 1.
-
-After editing the tables above, add a log entry here as well like the previous guides:
+### Entries
 
 + Results reproduced by [@dawoodkhandev](https://github.com/dawoodkhandev) on 2026-08-06 (commit [`e2ceebe`](https://github.com/castorini/rank_llm/commit/e2ceebe68126430c0960f7282e14c709865d66cb))
 + Results reproduced by [@Evan-Lowry](https://github.com/Evan-Lowry) on 2026-08-27 (commit [`8ad18be`](https://github.com/castorini/rank_llm/commit/8ad18be76c90aa97ffae50b84dbc326bedc724fd))
