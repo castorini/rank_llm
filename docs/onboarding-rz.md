@@ -128,6 +128,18 @@ In the target paper, [Table 1, row (7)](https://arxiv.org/pdf/2312.02724#page=6)
 You'll want to record somewhere the scores you get:
 At the end of the lesson, we'll ask you to send a PR documenting your reproduction attempt; the score will be needed there.
 
+If you get the following error running the above command:
+
+```text
+RuntimeError: Cannot re-initialize CUDA in forked subprocess. To use CUDA with multiprocessing, you must use the 'spawn' start method
+```
+
+Set the following environment variable, then rerun the command:
+
+```bash
+export VLLM_WORKER_MULTIPROC_METHOD=spawn
+```
+
 ### TREC DL20
 
 We can run the RankZephyr model with the command:
@@ -213,11 +225,11 @@ The GPU costs $0.000583 per second while the shell is open; a session with all f
 
 ## Adding to the Reproduction Log
 
-Before you move on to [the lesson on the FIRST model](onboarding-first.md), record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
+Before moving on to [the lesson on the FIRST model](onboarding-first.md), record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
 
-Add your `ndcg_cut_10` score for DL19 and DL20 to the tables below (under "Observed Scores").
-For each result, if it is present in the table, increase its frequency by 1.
-If a result is not present, add a new row (in sorted order) to the corresponding table with frequency 1.
+Add your `ndcg_cut_10` scores for DL19 and DL20 to the tables below (under "Observed Scores").
+For each score, if it is present in the table, increase its frequency by 1.
+If your score is not already present, add a new row (in descending order of score) to the corresponding table with frequency 1.
 
 Why do we do this?
 It is not surprising to observe score variability across different GPUs, or even non-determinism when running multiple trials on the same GPU.
@@ -230,9 +242,9 @@ Then add a log entry:
   Use the commit you checked out for this lesson, which must be on RankLLM's `main` branch.
   Link to `castorini/rank_llm`, using the full commit hash in the URL and its first seven hexadecimal characters as the link text.
 + Provide details about your setup in the description of your pull request (e.g., Colab or Modal, operating system, environment and configuration, etc.).
-+ Provide some indication of success (e.g., everything worked) or document issues you encountered.
++ Provide some indication of success (e.g., everything worked) or document issues you encountered. Report your scores.
 + Confirm that your new entry is chronologically sorted in ascending order by reproduction date (oldest first).
-+ Include additional edits in the pull request if you think this lesson can be improved (e.g., you caught a typo or think a clarification is warranted).
++ Include additional edits in the pull request if you think this lesson can be improved (e.g., you caught a typo).
 + Make sure that your diffs are clean.
   Unless you have explicitly modified the lesson (per above), your diff for each page should contain only your new log entry and modifications to the observed score table, nothing else.
 
