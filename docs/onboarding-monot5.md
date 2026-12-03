@@ -202,7 +202,7 @@ uv tool install google-colab-cli
 The first command that contacts Colab will walk you through authenticating with your Google account.
 
 Now provision your first runtime.
-`colab new` allocates a VM and registers it as a named *session*; every later command addresses that session with `-s`:
+The command `colab new` allocates a VM and registers it as a named session; every later command addresses that session with `-s`:
 
 ```bash
 colab new -s rankllm --gpu T4
@@ -215,7 +215,7 @@ Check what you got:
 colab status -s rankllm
 ```
 
-`colab exec` sends Python code to the session's Jupyter kernel — from stdin, or from a local `.py` file with `-f` (the file is read locally and transmitted; you never upload it yourself).
+The command `colab exec` sends Python code to the session's Jupyter kernel &mdash; from stdin or from a local `.py` file with `-f` (the file is read locally and transmitted).
 Say hello:
 
 ```bash
@@ -226,7 +226,7 @@ Two quirks worth knowing before you run anything serious:
 
 - A freshly provisioned kernel sometimes drops the first connection (`Connection was lost`).
   This is harmless — just re-run the command.
-- `colab exec` has a **30-second default timeout**.
+- The command `colab exec` has a 30-second default timeout.
   Long-running work needs an explicit `--timeout` (in seconds), as shown in the environment setup below.
 
 Confirm the GPU is really there:
@@ -239,17 +239,17 @@ You should see something like `GPU 0: Tesla T4 (UUID: ...)`.
 
 ### Set up the environment on the VM
 
-Environment setup is boilerplate, so it's prepackaged.
-[`scripts/colab_setup.py`](../scripts/colab_setup.py) installs JDK 21 (Pyserini sits on Anserini, which is Java), clones rank_llm, and installs it with `uv` (as recommended in the [README](../README.md)) with the `pyserini` extra.
-Everything else the pipeline needs — the prebuilt index, the relevance judgments (qrels), `trec_eval` — Pyserini downloads and caches on first use.
-From the root of your rank_llm clone, send the script to the session with an explicit timeout — installation takes a few minutes:
+Environment setup is boilerplate, so it's prepackaged as [`scripts/colab_setup.py`](../scripts/colab_setup.py).
+The script installs JDK 21 (Pyserini sits on Anserini, which is Java), clones `rank_llm`, and installs it with `uv` (as recommended in the [README](../README.md)) with the `pyserini` and `vllm` extras.
+Everything else the pipeline needs is downloaded and cached on first use.
+From the root of your `rank_llm` local clone, send the script to the session with an explicit timeout; installation might take a few minutes:
 
 ```bash
 colab exec -s rankllm -f scripts/colab_setup.py --timeout 3600
 ```
 
-Do skim [the file](../scripts/colab_setup.py) — it's ~50 lines.
-Beyond the setup commands, the one thing it has to work around is that the Colab kernel only forwards *Python-level* stdout: the OS-level output of child processes (`apt`, `git`, `curl`, `uv`) is invisible unless the script captures and re-prints it, which is what its small `sh()` helper does.
+Do skim [the setup script](../scripts/colab_setup.py) to understand what it's doing.
+Beyond the setup commands, it has to work around the Colab kernel only forwarding Python-level stdout: the OS-level output of child processes (`apt`, `git`, `curl`, `uv`) is invisible unless the script captures and re-prints it, which is what its small `sh()` helper does.
 Without that, a failing install would die silently and you'd have nothing to debug with.
 
 Wait for the final `setup ok`.
@@ -257,11 +257,10 @@ Wait for the final `setup ok`.
 ### Run the pipeline, line by line
 
 You should run the actual experiment interactively, not through a wrapper.
-`colab console` drops you into a real shell on the VM (backed by tmux, so if your connection drops, re-running the same command reattaches to your work):
+The command `colab ssh` opens an SSH shell on the VM:
 
 ```bash
-colab console -s rankllm
-
+colab ssh -s rankllm
 cd /content/rank_llm
 ```
 

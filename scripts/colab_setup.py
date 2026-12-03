@@ -71,8 +71,11 @@ if shutil.which("uv") is None:
     os.environ["PATH"] = str(install_dir) + os.pathsep + os.environ["PATH"]
 
 # Install into the Python environment running this script.
+# SentencePiece 0.2.3's generated code requires Protobuf >=7.36.1, but its metadata omits that minimum.
+# Transformers and vLLM also allow older versions, so uv can retain an incompatible Protobuf in Colab.
+# Require the minimum explicitly so uv upgrades older installations.
 python = shlex.quote(sys.executable)
-sh(f"uv pip install -q --python {python} -e '/content/rank_llm[pyserini,vllm]'")
+sh(f"uv pip install -q --python {python} -e '/content/rank_llm[pyserini,vllm]' 'protobuf>=7.36.1'")
 
 # Check the installed environment before reporting success. Use the full CLI
 # path because a separate console may have a different PATH from this kernel.
