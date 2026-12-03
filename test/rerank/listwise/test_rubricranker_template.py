@@ -82,15 +82,17 @@ class TestRubricRankerPrompt(unittest.TestCase):
 class _Permuter:
     """Minimal carrier for ListwiseRankLLM.receive_permutation.
 
-    The method needs only `_use_alpha` and `_remove_duplicate`; binding those
-    exercises the real reordering logic without constructing a model
-    coordinator. Note that receive_permutation swallows every exception and
-    falls back to the input order, so a shim missing an attribute would make
-    these assertions pass vacuously -- hence the explicit reordering check.
+    The method needs only `_use_alpha`, `_remove_duplicate` and
+    `_parse_ranked_ids`; binding those exercises the real reordering logic
+    without constructing a model coordinator. Note that receive_permutation
+    swallows every exception and falls back to the input order, so a shim
+    missing an attribute would make these assertions pass vacuously -- hence
+    the explicit reordering check.
     """
 
     _use_alpha = False
     _remove_duplicate = ListwiseRankLLM._remove_duplicate
+    _parse_ranked_ids = ListwiseRankLLM._parse_ranked_ids
     receive_permutation = ListwiseRankLLM.receive_permutation
 
 
@@ -120,6 +122,15 @@ class TestRubricRankerRagVariant(unittest.TestCase):
 
     def test_needs_no_extra_fields(self):
         self.assertNotIn("extra_fields", self.template)
+
+
+class TestRubricRankerIsASelector(unittest.TestCase):
+    """Both variants drop what they leave out instead of keeping it as filler."""
+
+    def test_both_variants_declare_subset_selection(self):
+        for name in ("rubricranker_template.yaml", "rubricranker_rag_template.yaml"):
+            with self.subTest(template=name):
+                self.assertIs(load_template(name).get("subset_selection"), True)
 
 
 class TestSetwiseSelectionParsing(unittest.TestCase):

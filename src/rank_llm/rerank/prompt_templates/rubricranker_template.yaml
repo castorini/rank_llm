@@ -1,9 +1,9 @@
 # RubricRanker (Liu et al., arXiv 2608.03527), "deepresearch" variant.
 #
 # A generative set selector rather than a scorer: it selects at most 10 of the
-# candidates and ranks the selection, emitting "[4] [2] [7]". Unselected
-# candidates keep their first-stage order behind the selection, which is what
-# receive_permutation already does for any partial permutation.
+# candidates and ranks the selection, emitting "[4] [2] [7]". The candidates it
+# leaves out are dropped (subset_selection below), so a rerank returns only the
+# selection.
 #
 # The five rubrics are baked into the student model's system message, so they
 # are reproduced here verbatim rather than supplied dynamically.
@@ -14,11 +14,16 @@
 #
 # Serve with the sampling the model was distilled under: temperature 0.7,
 # top_p 0.8, top_k 20, min_p 0, and thinking disabled. Set window_size to the
-# rerank depth so the whole candidate set is judged in a single pass.
+# rerank depth to judge the whole candidate set in a single pass, or below it
+# to slide windows over the candidates.
 method: "singleturn_listwise"
 # RubricRanker returns a subset of the window ("[4] [2] [7]", at most ten), not
 # a full permutation, so a backend must let it stop after one token.
 min_output_tokens: 1
+# A selector: each sliding window carries its whole selection to the next one,
+# which takes in as many new candidates as the window dropped (stride is not
+# used), and the result holds only the last window's selection.
+subset_selection: true
 extra_fields: ["query_intent"]
 system_message: |-
   You are a high-quality document set selector for a deep-research agent. Given a search query from the agent, the agent's reasoning as query intent, and a list of retrieved documents (including title, url, search snippet and full text), select the best subset that jointly answers the query.

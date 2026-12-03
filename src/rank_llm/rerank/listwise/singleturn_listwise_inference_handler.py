@@ -10,6 +10,13 @@ from rank_llm.rerank.listwise.listwise_inference_handler import ListwiseInferenc
 # model can stop after its selection.
 MIN_OUTPUT_TOKENS_KEY = "min_output_tokens"
 
+# Optional template key, true for a selector: the model names the candidates it
+# keeps and every candidate it leaves out is dropped. Sliding windows then
+# carry only the selection to the next window, which takes in as many new
+# candidates as the window dropped, and the result holds only the final
+# window's selection. See ListwiseRankLLM.sliding_windows.
+SUBSET_SELECTION_KEY = "subset_selection"
+
 
 class SingleTurnListwiseInferenceHandler(ListwiseInferenceHandler):
     def __init__(self, template: dict[str, str]):
@@ -24,6 +31,11 @@ class SingleTurnListwiseInferenceHandler(ListwiseInferenceHandler):
                 )
             # A number, not a format string: checked here, not as a section.
             template = {k: v for k, v in template.items() if k != MIN_OUTPUT_TOKENS_KEY}
+        if SUBSET_SELECTION_KEY in template:
+            value = template[SUBSET_SELECTION_KEY]
+            if not isinstance(value, bool):
+                raise ValueError(f"'{SUBSET_SELECTION_KEY}' must be true or false, got {value!r}")
+            template = {k: v for k, v in template.items() if k != SUBSET_SELECTION_KEY}
         TEMPLATE_SECTIONS: dict[str, TemplateSectionConfig] = {
             "method": TemplateSectionConfig(
                 required=True,
