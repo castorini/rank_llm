@@ -125,6 +125,9 @@ You can pass in a custom prompt template using the `--prompt-template-path` para
 
 In the target paper, [Table 1, row (7)](https://arxiv.org/pdf/2312.02724#page=6) reports an nDCG@10 score of 0.7816, so you should get something close.
 
+You'll want to record somewhere the scores you get:
+At the end of the lesson, we'll ask you to send a PR documenting your reproduction attempt; the score will be needed there.
+
 ### TREC DL20
 
 We can run the RankZephyr model with the command:
@@ -140,6 +143,9 @@ rank-llm rerank \
 
 In the target paper, [Table 1, row (7)](https://arxiv.org/pdf/2312.02724#page=6) reports an nDCG@10 score of 0.8159, so you should get something close.
 
+You'll want to record somewhere the scores you get:
+At the end of the lesson, we'll ask you to send a PR documenting your reproduction attempt; the score will be needed there.
+
 For both DL19 and DL20, you might wonder: What does "close" mean?
 It is not surprising to observe score variability across different GPUs, or even non-determinism when running multiple trials on the same GPU.
 See this [experimental writeup](gpu-variability.md#reranking-effectiveness-with-rankzephyr-20261127) for an example.
@@ -148,56 +154,46 @@ Try different settings of batch sizes, using the `--batch-size` parameter, inclu
 
 ## Reranking on Colab (Optional)
 
-If you don't have a local GPU, follow the [Colab walkthrough in the monoT5 guide](onboarding-monot5.md#reranking-on-colab-optional) (install the Colab CLI, provision a runtime, run `scripts/colab_setup.py`, and open a console), with one change: provision a Colab Pro **A100** instead of a T4:
+You'll need Colab Pro to run RankZephyr.
+Make sure you've done the [Colab walkthrough in the monoT5 guide](onboarding-monot5.md#reranking-on-colab-optional).
+Everything is the same except for one change: provision a Colab Pro A100 (instead of a T4 for monoT5):
 
 ```bash
 colab new -s rankllm --gpu A100
 ```
 
-This session stays open through several long steps — installs, then loading and compiling a 7B model — so it's worth knowing what a dropped connection means before you hit one:
+If you're unable to provision an A100, L4 will work also.
+Just note in your reproduction notes that you used an L4 instead of an A100.
 
-- `Connection closed` on its own just means the client disconnected; the VM and your work are still there. Re-run `colab console -s rankllm` to reattach — it's tmux-backed.
-- `Session 'rankllm' appears to be lost (404/401)` means the VM itself is gone. There's nothing to reattach to; reprovision with `colab new` and start over.
-- To cut down on drops, keep your laptop from sleeping for the duration — on macOS: `caffeinate -i colab console -s rankllm` (this only holds sleep off while `colab console` is running; it exits, and normal sleep resumes, the moment that does — whether that's `exit`, Ctrl-C, or a dropped connection — so there's nothing to remember to turn off).
-
-`scripts/colab_setup.py` installs rank_llm with only the `pyserini` extra, so inside the console, add the vLLM extra:
+Once you have a GPU provisioned, run the Colab setup script:
 
 ```bash
+colab exec -s rankllm -f scripts/colab_setup.py --timeout 3600
+```
+
+The ssh into your session:
+
+```bash
+colab ssh -s rankllm
 cd /content/rank_llm
-pip install -e '.[vllm,pyserini]' onnxruntime
 ```
 
-Next, pin a CUDA 12.8-matched vLLM. The current Colab image ships CUDA 12.8, but a default vLLM is built for CUDA 13 and crashes on import with `libcudart.so.13`. Pinning vllm 0.11.0 + torch 2.8.0 from the cu128 index fixes it, and `transformers` must stay on the 4.55.x line that this vLLM targets:
+You can now run the `rank-llm` commands above.
+Make sure you record the scores you get for DL19 and DL20, which you'll need to report in your reproduction note.
 
-```bash
-pip install --force-reinstall "vllm==0.11.0" "torch==2.8.0" --extra-index-url https://download.pytorch.org/whl/cu128
-pip install "transformers==4.55.4"
-```
-
-Point Pyserini at the JDK 21 that the setup script installed:
-
-```bash
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-```
-
-Setup is done. Stay in this console session for the actual run — don't stop the runtime yet.
-
-You can now run the commands above.
-
-Before leaving the VM, exit the console:
+Once you're done, exit the console:
 
 ```bash
 exit
 ```
 
-Back on your machine, stop the runtime so you stop spending compute units:
+Back on your local machine, stop the runtime so you stop spending compute units:
 
 ```bash
 colab stop -s rankllm
 ```
 
-That is all for this guide!
-A reminder that this is just a gentle introduction, and the field is still largely an active area of research; we welcome you to join us in exploring the exciting possibilities of reranking with LLMs!
+And that's it!
 
 ## Reranking on Modal (Optional)
 
@@ -215,15 +211,37 @@ Run the commands above, then copy the results to the volume, exit, and download 
 On a Modal A100-SXM4-40GB, these commands gave `ndcg_cut_10` 0.7798 on DL19 and 0.8165 on DL20; for why scores vary, see the [experimental writeup](gpu-variability.md#reranking-effectiveness-with-rankzephyr-20261127).
 The GPU costs $0.000583 per second while the shell is open; a session with all four monoT5 and RankZephyr commands cost $0.56.
 
-## Wrapping Up
+## Adding to the Reproduction Log
 
-Go to [the lesson on the FIRST model](./onboarding-first.md) next.
+Before you move on to [the lesson on the FIRST model](onboarding-first.md), record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
+
+Add your `ndcg_cut_10` score for DL19 and DL20 to the tables below (under "Observed Scores").
+For each result, if it is present in the table, increase its frequency by 1.
+If a result is not present, add a new row (in sorted order) to the corresponding table with frequency 1.
+
+Why do we do this?
+It is not surprising to observe score variability across different GPUs, or even non-determinism when running multiple trials on the same GPU.
+See this [experimental writeup](gpu-variability.md#reranking-effectiveness-with-rankzephyr-20261127) for an example.
+We would like to keep track of observed scores to better understand these issues and are asking for your help as you perform reproductions.
+
+Then add a log entry:
+
++ Follow the same format as the existing entries:
+  Use the commit you checked out for this lesson, which must be on RankLLM's `main` branch.
+  Link to `castorini/rank_llm`, using the full commit hash in the URL and its first seven hexadecimal characters as the link text.
++ Provide details about your setup in the description of your pull request (e.g., Colab or Modal, operating system, environment and configuration, etc.).
++ Provide some indication of success (e.g., everything worked) or document issues you encountered.
++ Confirm that your new entry is chronologically sorted in ascending order by reproduction date (oldest first).
++ Include additional edits in the pull request if you think this lesson can be improved (e.g., you caught a typo or think a clarification is warranted).
++ Make sure that your diffs are clean.
+  Unless you have explicitly modified the lesson (per above), your diff for each page should contain only your new log entry and modifications to the observed score table, nothing else.
+
+Do _not_ send a separate pull request for each lesson in the onboarding path; instead, send a single pull request for all edits.
+If you have any questions, look at previous pull requests for examples.
 
 ## Reproduction Log[*](https://github.com/castorini/pyserini/blob/master/docs/reproducibility.md)
 
-The experiments in this guide could slightly vary in results due to the intrinsic randomness of LLMs, and particularly the `vLLM` library.
-Thus, in addition to a log entry like the previous steps of the onboarding path, we also request that you add an entry to each table below indicating the precise numbers you obtained from running the experiments; we would like to keep track of these to better understand the variance from `vLLM`.
-More specifically, we are interested in the `ndcg_cut_10` score for RankZephyr on both the TREC DL19 and DL20 datasets—the two experiments you have just completed.
+### Observed Scores
 
 | RankZephyr DL19 | Frequency |
 |-----------------|-----------|
@@ -244,10 +262,7 @@ More specifically, we are interested in the `ndcg_cut_10` score for RankZephyr o
 | 0.8151          | 1         |
 | 0.8144          | 2         |
 
-For each result, if it is present in the corresponding table above, please increase its frequency by 1. 
-If a result is not present, add a new row (in sorted order) to the corresponding table with frequency 1.
-
-After editing the tables above, add a log entry here as well like the previous guides:
+### Entries
 
 + Results reproduced by [@wu-ming233](https://github.com/wu-ming233) on 2025-01-08 (commit [`dac99f7`](https://github.com/castorini/rank_llm/commit/c908de0423747a3863ca288b072e4580b3a3adef))
 + Results reproduced by [@b8zhong](https://github.com/b8zhong) on 2025-02-03 (commit [`c908de0`](https://github.com/castorini/rank_llm/commit/c908de0423747a3863ca288b072e4580b3a3adef))

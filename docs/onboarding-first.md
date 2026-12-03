@@ -107,10 +107,8 @@ Running the same pipeline on DL20 gives an nDCG@10 score quite close to the resu
 
 ## Reranking on Colab (Optional)
 
-If you are running on Colab, follow the same setup steps from the [RankZephyr lesson](onboarding-rz.md#reranking-on-colab-optional) (Colab CLI, A100, the vLLM/CUDA 12.8 pins, and JDK 21).
+If you are using Colab Pro, follow the same setup steps from the [RankZephyr lesson](onboarding-rz.md#reranking-on-colab-optional).
 The environment is identical; only the run commands change.
-
-More to be written...
 
 ## Reranking on Modal (Optional)
 
