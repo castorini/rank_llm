@@ -9,6 +9,7 @@ trec_eval), clones rank_llm, and installs it with uv with the pyserini and vllm 
 """
 
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -27,13 +28,28 @@ def sh(cmd):
     """
     print(f"\n>>> {cmd}", flush=True)
     proc = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)  # fmt: skip
+    output = []
     for line in proc.stdout:
         print(line, end="", flush=True)
+        output.append(line)
     if proc.wait() != 0:
         raise SystemExit(f"command failed: {cmd}")
+    return "".join(output)
 
 
 sh("apt-get update -qq && apt-get install -y -qq openjdk-21-jdk-headless")
+
+# Discover the installed JDK without assuming an architecture-specific path.
+package_files = sh("dpkg-query -L openjdk-21-jdk-headless")
+compilers = [Path(line) for line in package_files.splitlines() if line.endswith("/bin/javac")]
+if len(compilers) != 1:
+    raise SystemExit("Expected exactly one javac in openjdk-21-jdk-headless")
+java_home = compilers[0].resolve(strict=True).parent.parent
+os.environ["JAVA_HOME"] = str(java_home)
+os.environ["PATH"] = str(java_home / "bin") + os.pathsep + os.environ["PATH"]
+java_version = sh(f"{shlex.quote(str(java_home / 'bin' / 'java'))} -version")
+if not re.search(r'\bversion "21(?:\.|\")', java_version):
+    raise SystemExit(f"Expected Java 21 at {java_home}")
 
 # Reuse an existing checkout so reruns preserve local edits and results.
 checkout = Path("/content/rank_llm")
@@ -60,10 +76,10 @@ sh(f"uv pip install -q --python {python} -e '/content/rank_llm[pyserini,vllm]'")
 
 # Check the installed environment before reporting success. Use the full CLI
 # path because a separate console may have a different PATH from this kernel.
-sh("java -version")
 sh(f'{python} -c "from pyserini.search.lucene import LuceneSearcher"')
 cli = Path(sysconfig.get_path("scripts")) / "rank-llm"
 sh(f"{shlex.quote(str(cli))} --help")
 print(f"\nCLI installed at {cli}; add {cli.parent} to your console PATH if needed.")
+print(f"For a separate console: export JAVA_HOME={shlex.quote(str(java_home))}")
 
 print("\nsetup ok")
