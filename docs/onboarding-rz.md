@@ -67,7 +67,7 @@ This is where the sliding window approach comes in.
 Let's describe how this works with a concrete example.
 Suppose we have 10 documents `[A, B, C, D, E, F, G, H, I, J]` to rank, where the true ranking we want to obtain is `[J, I, H, G, F, E, D, C, B, A]`.
 Suppose we cannot fit all 10 documents into the context length, and decide to use the sliding window approach with **window size** 5 and **stride** 3.
-Sliding window will proceed from the back of the list to the front, scanning 5 documents at a time, and advancing the window by 3 documents at a time:
+The sliding window will proceed from the back of the list to the front, scanning 5 documents at a time, and advancing the window by 3 documents at a time:
 
 ### Iteration 1
 
@@ -125,8 +125,7 @@ You can pass in a custom prompt template using the `--prompt-template-path` para
 
 In the target paper, [Table 1, row (7)](https://arxiv.org/pdf/2312.02724#page=6) reports an nDCG@10 score of 0.7816, so you should get something close.
 
-You'll want to record somewhere the scores you get:
-At the end of the lesson, we'll ask you to send a PR documenting your reproduction attempt; the score will be needed there.
+Record the score you obtain; you'll need it later for the reproduction log, where we'll ask you to document your reproduction attempt.
 
 If you get the following error running the above command:
 
@@ -155,8 +154,7 @@ rank-llm rerank \
 
 In the target paper, [Table 1, row (7)](https://arxiv.org/pdf/2312.02724#page=6) reports an nDCG@10 score of 0.8159, so you should get something close.
 
-You'll want to record somewhere the scores you get:
-At the end of the lesson, we'll ask you to send a PR documenting your reproduction attempt; the score will be needed there.
+Record the score you obtain; you'll need it later for the reproduction log, where we'll ask you to document your reproduction attempt.
 
 For both DL19 and DL20, you might wonder: What does "close" mean?
 It is not surprising to observe score variability across different GPUs, or even non-determinism when running multiple trials on the same GPU.
@@ -174,7 +172,7 @@ Everything is the same except for one change: provision a Colab Pro A100 (instea
 colab new -s rankllm --gpu A100
 ```
 
-If you're unable to provision an A100, L4 will work also.
+If you're unable to provision an A100, an L4 will work also.
 Just note in your reproduction notes that you used an L4 instead of an A100.
 
 Once you have a GPU provisioned, run the Colab setup script:
@@ -183,7 +181,7 @@ Once you have a GPU provisioned, run the Colab setup script:
 colab exec -s rankllm -f scripts/colab_setup.py --timeout 3600
 ```
 
-The ssh into your session:
+Then SSH into your session:
 
 ```bash
 colab ssh -s rankllm
@@ -225,7 +223,7 @@ The GPU costs $0.000583 per second while the shell is open; a session with all f
 
 ## Adding to the Reproduction Log
 
-Before moving on to [the lesson on the FIRST model](onboarding-first.md), record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
+Before moving on to [the next lesson](onboarding-first.md), record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
 
 Add your `ndcg_cut_10` scores for DL19 and DL20 to the tables below (under "Observed Scores").
 For each score, if it is present in the table, increase its frequency by 1.
@@ -276,7 +274,7 @@ If you have any questions, look at previous pull requests for examples.
 
 ### Entries
 
-+ Results reproduced by [@wu-ming233](https://github.com/wu-ming233) on 2025-01-08 (commit [`dac99f7`](https://github.com/castorini/rank_llm/commit/c908de0423747a3863ca288b072e4580b3a3adef))
++ Results reproduced by [@wu-ming233](https://github.com/wu-ming233) on 2025-01-08 (commit [`c908de0`](https://github.com/castorini/rank_llm/commit/c908de0423747a3863ca288b072e4580b3a3adef))
 + Results reproduced by [@b8zhong](https://github.com/b8zhong) on 2025-02-03 (commit [`c908de0`](https://github.com/castorini/rank_llm/commit/c908de0423747a3863ca288b072e4580b3a3adef))
 + Results reproduced by [@vincent-4](https://github.com/vincent-4) on 2025-02-05 (commit [`4da0c46`](https://github.com/castorini/rank_llm/commit/4da0c46486fb31b65d41ec9a1fde7dacd9a05410))
 + Results reproduced by [@zdann15](https://github.com/zdann15) on 2025-02-12 (commit [`85302c2`](https://github.com/castorini/rank_llm/commit/85302c22c82c9008425651ead5b0c8e53b32cfe9))

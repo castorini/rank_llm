@@ -28,20 +28,20 @@ Please bear with us as we proceed through this "renovation".
 
 ## What's FIRST? First-Token Reranking
 
-FIRST (Faster Improved Listwise Reranking with Single Token Decoding) is a novel approach to reranking with LLMs that is up to 42% faster to inference than the "traditional" approach we have presented above for RankZephyr.
+FIRST (Faster Improved Listwise Reranking with Single Token Decoding) is a novel approach to reranking with LLMs that is up to 42% faster at inference than the "traditional" approach we have presented above for RankZephyr.
 
-At a high level, instead of prompting the LLM to generate a full ranking of the documents (e.g. "[3] > [1] > [2]"), we examine the probability that each document will be ranked as the top document by the LLM, and infer the ranking from these probabilities.
+At a high level, instead of prompting the LLM to generate a full ranking of the documents (e.g., "[3] > [1] > [2]"), we examine the probability that each document will be ranked as the top document by the LLM, and infer the ranking from these probabilities.
 For example, if the probabilities of ranking documents 1, 2, 3 as the top document are 0.2, 0.1, 0.7, respectively, then we hypothesize that the true ranking is [3] > [1] > [2] without having to wait for the LLM to generate the full ranking in text, avoiding a major bottleneck in inference efficiency.
 How do we obtain such probabilities?
 We use the logits of generating each identifier as the top document.
 If you need more information on logits in transformers, [The Annotated Transformer](https://nlp.seas.harvard.edu/2018/04/03/attention.html) is a good entry point.
 
-For more information about FIRST, refer to [Reddy et al. (2024)](https://arxiv.org/abs/2406.15657) if you are interested.
+For more information about FIRST, refer to [Reddy et al. (2024)](https://arxiv.org/abs/2406.15657).
 
 ## Reranking with FirstMistral
 
 [FirstMistral](https://arxiv.org/abs/2411.05508) is an LLM fine-tuned for listwise reranking using the FIRST approach.
-Similar to RankZephyr, we will run an end-to-end multi-stage retrieval with FirstMistral.
+Similar to RankZephyr, we will run an end-to-end multi-stage retrieval pipeline with FirstMistral.
 
 The target of this reproduction is from Table 3 of [this paper](https://arxiv.org/pdf/2411.05508), which reports SPLADE++ EnsembleDistil → FirstMistral results for TREC DL19 and DL20.
 
@@ -152,7 +152,7 @@ If you have any questions, look at previous pull requests for examples.
 
 ### Entries
 
-+ Results reproduced by [@wu-ming233](https://github.com/wu-ming233) on 2025-01-08 (commit [`dac99f7`](https://github.com/castorini/rank_llm/commit/c908de0423747a3863ca288b072e4580b3a3adef))
++ Results reproduced by [@wu-ming233](https://github.com/wu-ming233) on 2025-01-08 (commit [`c908de0`](https://github.com/castorini/rank_llm/commit/c908de0423747a3863ca288b072e4580b3a3adef))
 + Results reproduced by [@b8zhong](https://github.com/b8zhong) on 2025-02-03 (commit [`c908de0`](https://github.com/castorini/rank_llm/commit/c908de0423747a3863ca288b072e4580b3a3adef))
 + Results reproduced by [@vincent-4](https://github.com/vincent-4) on 2025-02-05 (commit [`4da0c46`](https://github.com/castorini/rank_llm/commit/4da0c46486fb31b65d41ec9a1fde7dacd9a05410))
 + Results reproduced by [@zdann15](https://github.com/zdann15) on 2025-02-12 (commit [`85302c2`](https://github.com/castorini/rank_llm/commit/85302c22c82c9008425651ead5b0c8e53b32cfe9))
