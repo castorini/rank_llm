@@ -36,6 +36,7 @@ from rank_llm.cli.prompt_view import (
 from rank_llm.cli.responses import CommandResponse
 from rank_llm.cli.spec import EXIT_CODES, KNOWN_COMMANDS, TOP_LEVEL_EXAMPLES
 from rank_llm.cli.view import ViewError, build_view_summary, render_view_summary
+from rank_llm.rerank.reranker import resolve_batch_size
 from rank_llm.retrieve.retrieval_method import RetrievalMethod
 
 
@@ -658,23 +659,10 @@ def _validation_error_response(
     )
 
 
-def _rerank_batch_size(model_path: str, batch_size: int | None) -> int:
-    if batch_size is not None:
-        return batch_size
-    model = model_path.lower()
-    if "qwen3-reranker-8b" in model:
-        return 2
-    if "qwen3-reranker" in model:
-        return 4
-    if "qwen2.5-3b-rlhn-680k-reranker" in model:
-        return 16
-    return 32
-
-
 def _run_rerank_command(args: argparse.Namespace) -> CommandResponse:
     _validate_rerank_sources(args)
     _validate_rerank_backend_flags(args, command="rerank")
-    batch_size = _rerank_batch_size(args.model_path, args.batch_size)
+    batch_size = resolve_batch_size(args.model_path, args.batch_size)
     direct_mode = args.input_json is not None or args.stdin
     if direct_mode:
         payload = _read_direct_payload(args)
@@ -1017,7 +1005,7 @@ def _run_serve_command(args: argparse.Namespace) -> CommandResponse:
             host=args.host,
             port=args.port,
             model_path=args.model_path,
-            batch_size=_rerank_batch_size(args.model_path, args.batch_size),
+            batch_size=resolve_batch_size(args.model_path, args.batch_size),
             top_k_rerank=args.top_k_rerank,
             context_size=args.context_size,
             num_gpus=args.num_gpus,

@@ -12,8 +12,12 @@ Needs the tokenizers from the Hub, so it is skipped when they are unavailable.
 
 import unittest
 from importlib.resources import files
+from unittest.mock import patch
 
 import yaml
+
+from rank_llm.data import Candidate, Query, Result
+from rank_llm.rerank.pointwise.qwen3_reranker import Qwen3Reranker
 
 TEMPLATES = files("rank_llm.rerank.prompt_templates")
 
@@ -86,6 +90,27 @@ class TestQwen3RerankerPromptEquivalence(unittest.TestCase):
         self.assert_matches_model_card(
             load("pointwise_vllm_template.yaml")["instruction"].strip(), SUB_QUERY
         )
+
+    def test_local_reranker_encodes_the_complete_body(self):
+        with (
+            patch(
+                "rank_llm.rerank.pointwise.qwen3_reranker.AutoTokenizer.from_pretrained",
+                return_value=self.tokenizer,
+            ),
+            patch("rank_llm.rerank.pointwise.qwen3_reranker.AutoModelForCausalLM.from_pretrained"),
+        ):
+            reranker = Qwen3Reranker(QWEN, device="cpu")
+        result = Result(Query("hello", "q1"), [Candidate("d", 0, {"text": "A cat"})])
+        ids, _ = reranker.create_prompt(result, 0)
+        body = load("qwen3_reranker_template.yaml")["body"].format(
+            query="hello", doc_content="A cat"
+        )
+        expected = (
+            self.tokenizer.encode(PREFIX, add_special_tokens=False)
+            + self.tokenizer.encode(body[: -len(SUFFIX)], add_special_tokens=False)
+            + self.tokenizer.encode(SUFFIX, add_special_tokens=False)
+        )
+        self.assertEqual(ids, expected)
 
     def test_acare_m1(self):
         self.assert_matches_model_card(

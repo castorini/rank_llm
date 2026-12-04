@@ -41,8 +41,8 @@ class Qwen3Reranker(PointwiseRankLLM):
         prefix, rest = body.split("{query}")
         middle, suffix = rest.split("{doc_content}")
         system = self._inference_handler.template["system_message"]
-        self._prefix = self._encode(system) + self._encode(prefix)
-        self._middle = self._encode(middle)
+        self._prefix = self._encode(system)
+        self._body = prefix + "{query}" + middle + "{doc_content}"
         self._suffix = self._encode(suffix)
 
     def _encode(self, text: str) -> list[int]:
@@ -62,13 +62,14 @@ class Qwen3Reranker(PointwiseRankLLM):
             raise ValueError("Candidate document has no passage text")
         if doc.get("title"):
             passage = f"{doc['title']}\n{passage}"
-        ids = (
-            self._prefix
-            + self._encode(result.query.text)[:128]
-            + self._middle
-            + self._encode(passage)[:512]
-            + self._suffix
+        query = self._tokenizer.decode(
+            self._encode(result.query.text)[:128], clean_up_tokenization_spaces=False
         )
+        passage = self._tokenizer.decode(
+            self._encode(passage)[:512], clean_up_tokenization_spaces=False
+        )
+        body = self._body.format(query=query, doc_content=passage)
+        ids = self._prefix + self._encode(body) + self._suffix
         return ids, len(ids)
 
     @torch.no_grad()

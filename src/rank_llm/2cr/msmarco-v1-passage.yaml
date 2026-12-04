@@ -220,11 +220,11 @@ conditions:
       - topic_key: dl19
         eval_key: dl19-passage
         scores:
-          - nDCG@10: 0.7411
+          - nDCG@10: 0.7375
       - topic_key: dl20
         eval_key: dl20-passage
         scores:
-          - nDCG@10: 0.6895
+          - nDCG@10: 0.6932
   - name: qwen3_reranker_8b
     display: "Qwen3-Reranker 8B"
     display-html: "Qwen3-Reranker 8B"
@@ -234,11 +234,11 @@ conditions:
       - topic_key: dl19
         eval_key: dl19-passage
         scores:
-          - nDCG@10: 0.7328
+          - nDCG@10: 0.7300
       - topic_key: dl20
         eval_key: dl20-passage
         scores:
-          - nDCG@10: 0.6692
+          - nDCG@10: 0.6674
   - name: rlhn_qwen2_5_3b
     display: "RLHN Qwen2.5 3B"
     display-html: "RLHN Qwen2.5 3B"
