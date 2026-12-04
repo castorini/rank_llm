@@ -9,6 +9,21 @@ from dacite import from_dict
 class Query:
     text: str
     qid: str | int
+    # Optional named values carried alongside the query text, e.g. an agent's
+    # reasoning trace or the question that started its session. A prompt
+    # template uses them as placeholders after declaring their names in its
+    # `extra_fields` key.
+    extra_fields: dict[str, Any] = field(default_factory=dict)
+
+
+def query_record(query: Query) -> dict[str, Any]:
+    """Serialised form of a query. Empty ``extra_fields`` are omitted so that
+    output files and CLI/API responses are unchanged for callers that never
+    set them."""
+    record = dict(query.__dict__)
+    if not record.get("extra_fields"):
+        record.pop("extra_fields", None)
+    return record
 
 
 @dataclass
@@ -34,6 +49,24 @@ class InferenceInvocation:
     token_usage: dict[str, Any] | None = None
     output_validation_regex: str | None = None
     output_extraction_regex: str | None = None
+    # True when the template selects a subset of the window (its
+    # `subset_selection` key), so a response that leaves candidates out is
+    # complete rather than missing documents.
+    subset_selection: bool = False
+    # Number of candidates the prompt showed; recorded for selector calls.
+    num_candidates: int | None = None
+
+
+def invocation_record(invocation: InferenceInvocation) -> dict[str, Any]:
+    """Serialised form of a model call. ``subset_selection`` is written only
+    when true and ``num_candidates`` only when set, so files from templates
+    that rank the whole window are unchanged."""
+    record = dict(invocation.__dict__)
+    if not record.get("subset_selection"):
+        record.pop("subset_selection", None)
+    if record.get("num_candidates") is None:
+        record.pop("num_candidates", None)
+    return record
 
 
 @dataclass
@@ -48,6 +81,9 @@ class TemplateSectionConfig:
     required: bool
     required_placeholders: set[str]
     allowed_placeholders: set[str]
+    # Whether the renderer fills this section with the query's extra_fields
+    # values, so a template may use its declared extra fields here.
+    accepts_extra_fields: bool = False
 
 
 def read_requests_from_file(file_path: str) -> list[Request]:
@@ -87,8 +123,10 @@ class DataWriter:
         for d in self._data:
             values = []
             for info in d.invocations_history:
-                values.append(info.__dict__)
-            aggregated_history.append({"query": d.query.__dict__, "invocations_history": values})
+                values.append(invocation_record(info))
+            aggregated_history.append(
+                {"query": query_record(d.query), "invocations_history": values}
+            )
         self._write_json_array(filename, aggregated_history)
 
     def _write_json_array(self, filename: str, records: list[dict[str, Any]]):
@@ -109,7 +147,7 @@ class DataWriter:
         results = []
         for d in self._data:
             candidates = [candidate.__dict__ for candidate in d.candidates]
-            results.append({"query": d.query.__dict__, "candidates": candidates})
+            results.append({"query": query_record(d.query), "candidates": candidates})
         self._write_json_array(filename, results)
 
     def write_in_jsonl_format(self, filename: str):
@@ -117,7 +155,7 @@ class DataWriter:
             for d in self._data:
                 candidates = [candidate.__dict__ for candidate in d.candidates]
                 output = json.dumps(
-                    {"query": d.query.__dict__, "candidates": candidates},
+                    {"query": query_record(d.query), "candidates": candidates},
                     ensure_ascii=False,
                 )
                 f.write(output)

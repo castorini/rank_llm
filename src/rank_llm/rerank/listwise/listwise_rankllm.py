@@ -14,6 +14,9 @@ from tqdm import tqdm
 
 from rank_llm.data import InferenceInvocation, Request, Result
 from rank_llm.rerank.listwise.response_utils import clean_ranking_response
+from rank_llm.rerank.listwise.singleturn_listwise_inference_handler import (
+    SUBSET_SELECTION_KEY,
+)
 from rank_llm.rerank.rankllm import PromptMode, RankLLM
 from rank_llm.utils import default_device
 
@@ -232,6 +235,7 @@ class ListwiseRankLLM(RankLLM, ABC):
                         output_extraction_regex=self._inference_handler.template[
                             "output_extraction_regex"
                         ],
+                        **self._selection_record(result, rank_start, rank_end),
                     )
                 )
         else:
@@ -261,6 +265,7 @@ class ListwiseRankLLM(RankLLM, ABC):
                         output_extraction_regex=self._inference_handler.template[
                             "output_extraction_regex"
                         ],
+                        **self._selection_record(result, rank_start, rank_end),
                     )
                 )
         return self.receive_permutation(result, permutation, rank_start, rank_end, logging)
@@ -306,6 +311,7 @@ class ListwiseRankLLM(RankLLM, ABC):
                     output_extraction_regex=self._inference_handler.template[
                         "output_extraction_regex"
                     ],
+                    **self._selection_record(result, rank_start, rank_end),
                 )
                 result.invocations_history.append(inference_invocation)
         else:
@@ -333,6 +339,7 @@ class ListwiseRankLLM(RankLLM, ABC):
                     output_extraction_regex=self._inference_handler.template[
                         "output_extraction_regex"
                     ],
+                    **self._selection_record(result, rank_start, rank_end),
                 )
                 result.invocations_history.append(inference_invocation)
         result = self.receive_permutation(result, permutation, rank_start, rank_end, logging)
@@ -356,6 +363,79 @@ class ListwiseRankLLM(RankLLM, ABC):
             # Rescore all candidates with 1/rank
             for i, cand in enumerate(rerank_result.candidates):
                 cand.score = 1.0 / (i + 1)
+
+    def _selects_subset(self) -> bool:
+        """Whether the prompt template declares a selector (`subset_selection: true`)."""
+        handler = getattr(self, "_inference_handler", None)
+        template = getattr(handler, "template", None) or {}
+        return template.get(SUBSET_SELECTION_KEY) is True
+
+    def _selection_record(self, result: Result, rank_start: int, rank_end: int) -> dict[str, Any]:
+        """Fields a selector call adds to its InferenceInvocation; empty otherwise.
+
+        Besides the flag, a selector call records how many candidates its
+        prompt showed. Response analysis uses that as the window size: counting
+        identifiers in the prompt would also count a template's example
+        identifiers, such as RubricRanker's "e.g. [2] [1] [4]".
+        """
+        if not self._selects_subset():
+            return {}
+        return {
+            "subset_selection": True,
+            "num_candidates": len(result.candidates[rank_start:rank_end]),
+        }
+
+    def _cost_stride(self) -> int:
+        """The window step the cost estimates assume.
+
+        A selector's step depends on how many candidates each window selects,
+        but every window takes in at least one new candidate, so its estimates
+        assume a step of 1: the most windows it can need.
+        """
+        return 1 if self._selects_subset() else self._stride
+
+    def _num_selected(self, permutation: str, window_len: int) -> int:
+        """How many candidates of a window the model's output names.
+
+        These are the candidates receive_permutation moves to the front of the
+        window; an output it cannot parse names none.
+        """
+        try:
+            return len(self._parse_ranked_ids(permutation, window_len))
+        except Exception:
+            return 0
+
+    def _next_selection_window(
+        self, start: int, num_selected: int, window_size: int, rank_start: int
+    ) -> tuple[int, int]:
+        """The window after [start, ...) for a selector, as (start, end).
+
+        The selection sits at [start, start + num_selected) and is carried up
+        whole, in the model's order; the rest of the window is dropped, and new
+        candidates from above fill the freed slots. The step is the number
+        dropped, so the configured stride is not used. A window that selects
+        every candidate would leave no slot, so its last-ranked one is dropped.
+        """
+        kept = num_selected
+        if kept >= window_size:
+            kept = window_size - 1
+            logger.warning(
+                f"Selector kept all {num_selected} candidates of the window at "
+                f"[{start}, {start + num_selected}); dropping its last-ranked "
+                f"candidate so the next window can take in a new one."
+            )
+        end = start + kept
+        return max(end - window_size, rank_start), end
+
+    @staticmethod
+    def _keep_final_selection(result: Result, rank_start: int, num_selected: int) -> None:
+        """After a selector's last window, keep only that window's selection.
+
+        Candidates ranked above rank_start are outside the reranked range and
+        stay; everything after the selection, including candidates past
+        rank_end that no window judged, is dropped.
+        """
+        del result.candidates[rank_start + num_selected :]
 
     @staticmethod
     def _count_windows(
@@ -418,10 +498,16 @@ class ListwiseRankLLM(RankLLM, ABC):
             if end_pos > start_pos:
                 work_queue.append((idx, start_pos, end_pos))
 
-        total_work = sum(
-            self._count_windows(len(r.candidates), rank_start, rank_end, window_size, stride)
-            for r in rerank_results
-        )
+        selects_subset = self._selects_subset()
+        if selects_subset:
+            # A selector's windows depend on its selections: each is counted
+            # when it is scheduled.
+            total_work = len(work_queue)
+        else:
+            total_work = sum(
+                self._count_windows(len(r.candidates), rank_start, rank_end, window_size, stride)
+                for r in rerank_results
+            )
         progress = tqdm(total=total_work, desc="Sliding windows")
 
         if isolate_llm_slots:
@@ -449,9 +535,20 @@ class ListwiseRankLLM(RankLLM, ABC):
                 )
                 progress.update(1)
 
-                next_end = e - stride
-                next_start = s - stride
-                next_start = max(next_start, rank_start)
+                if selects_subset:
+                    num_selected = self._num_selected(llm_out[0], e - s)
+                    if s == rank_start:
+                        self._keep_final_selection(rerank_results[idx], rank_start, num_selected)
+                        return
+                    next_start, next_end = self._next_selection_window(
+                        s, num_selected, window_size, rank_start
+                    )
+                    progress.total += 1
+                    progress.refresh()
+                else:
+                    next_end = e - stride
+                    next_start = s - stride
+                    next_start = max(next_start, rank_start)
                 if next_end > next_start and s != rank_start:
                     task = asyncio.ensure_future(_process_one(idx, next_start, next_end))
                     pending_tasks.add(task)
@@ -592,6 +689,14 @@ class ListwiseRankLLM(RankLLM, ABC):
     ) -> Result:
         """
         Applies the sliding window algorithm to the reranking process for a single result object.
+
+        Windows move from the bottom of the range to the top. With a selector
+        template (`subset_selection: true`), only the candidates the model selects
+        move up: the next window holds them plus as many new candidates as the
+        window dropped (window 20, 6 selected: 14 new), and `stride` is not
+        used. The result keeps only the last window's selection, so it can be
+        shorter than the input. The batched and async paths do the same.
+
         Args:
             request (Request): The request object to process.
             rank_start (int): The start index for ranking.
@@ -613,7 +718,31 @@ class ListwiseRankLLM(RankLLM, ABC):
             self.shuffle_and_rescore([rerank_result], rank_start, rank_end)
         end_pos = rank_end
         start_pos = max(rank_end - window_size, rank_start)
+        selects_subset = self._selects_subset()
         while end_pos > start_pos:
+            if selects_subset:
+                # A selector's next window depends on how many it selected.
+                prompt, in_token_count = self.create_prompt(rerank_result, start_pos, end_pos)
+                window_len = len(rerank_result.candidates[start_pos:end_pos])
+                llm_out = self.run_llm(prompt, current_window_size=window_len)
+                rerank_result = self._apply_llm_output_to_result(
+                    rerank_result,
+                    llm_out,
+                    prompt,
+                    in_token_count,
+                    start_pos,
+                    end_pos,
+                    logging,
+                    populate_invocations_history,
+                )
+                num_selected = self._num_selected(llm_out[0], window_len)
+                if start_pos == rank_start:
+                    self._keep_final_selection(rerank_result, rank_start, num_selected)
+                    break
+                start_pos, end_pos = self._next_selection_window(
+                    start_pos, num_selected, window_size, rank_start
+                )
+                continue
             rerank_result = self.permutation_pipeline(
                 rerank_result,
                 start_pos,
@@ -644,7 +773,7 @@ class ListwiseRankLLM(RankLLM, ABC):
         """
         # For every prompt generated for every query assume the max context size is used.
         num_prompts = self._count_windows(
-            rank_end, max(rank_start, 0), rank_end, self._window_size, self._stride
+            rank_end, max(rank_start, 0), rank_end, self._window_size, self._cost_stride()
         )
         input_token_count = num_q * num_prompts * (self._context_size - self.num_output_tokens())
         output_token_count = num_q * num_prompts * self.num_output_tokens()
@@ -674,7 +803,9 @@ class ListwiseRankLLM(RankLLM, ABC):
         input_token_count = 0
         output_token_count = 0
         window_size = self._window_size
-        stride = self._stride
+        # For a selector template the windows depend on its selections; this
+        # counts the most it can need (see _cost_stride).
+        stride = self._cost_stride()
         # Go through the retrieval result using the sliding window and count the number of tokens for generated prompts.
         # This is an estimated cost analysis since the actual prompts' length will depend on the ranking.
         rank_start = max(rank_start, 0)
@@ -702,6 +833,20 @@ class ListwiseRankLLM(RankLLM, ABC):
             if c not in new_response:
                 new_response.append(c)
         return new_response
+
+    def _parse_ranked_ids(self, permutation: str, window_len: int) -> list[int]:
+        """The 0-based window positions the output names, in its order.
+
+        Duplicates and positions outside the window are removed.
+        """
+        response = clean_ranking_response(
+            permutation,
+            use_alpha=self._use_alpha,
+            alph_start_idx=ALPH_START_IDX,
+        )
+        response = [int(x) - 1 for x in response.split()]
+        response = self._remove_duplicate(response)
+        return [ss for ss in response if 0 <= ss < window_len]
 
     def receive_permutation(
         self,
@@ -740,17 +885,8 @@ class ListwiseRankLLM(RankLLM, ABC):
         cut_range = copy.deepcopy(result.candidates[rank_start:rank_end])
         original_rank = [tt for tt in range(len(cut_range))]
         try:
-            # Parse and normalize the permutation indices
-            response = clean_ranking_response(
-                permutation,
-                use_alpha=self._use_alpha,
-                alph_start_idx=ALPH_START_IDX,
-            )
-            response = [int(x) - 1 for x in response.split()]
-            response = self._remove_duplicate(response)
-
+            response = self._parse_ranked_ids(permutation, len(cut_range))
             # Create a mapping for new order
-            response = [ss for ss in response if ss in original_rank]
             response = response + [tt for tt in original_rank if tt not in response]
         except Exception as e:
             if logging:

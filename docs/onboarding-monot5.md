@@ -98,7 +98,7 @@ Therefore, the nDCG@10 scores you obtain here will be slightly lower than in the
 From [earlier in the onboarding lessons](https://github.com/castorini/anserini/blob/master/docs/start-here.md), you already learned about evaluating the quality of a ranked list using different metrics.
 Here, we are using a metric called nDCG@10.
 With only BM25 as the first-stage retriever, we get an nDCG@10 of 0.5058 for TREC DL19 and 0.4796 for TREC DL20.
-This establishes a baseline for reranking; i.e., we want our reranker to improve upon this score.
+These scores establish baselines for reranking; i.e., we want our reranker to improve upon them.
 
 ### TREC DL19
 
@@ -116,7 +116,7 @@ rank-llm rerank \
 Three things happen, and you'll see each in the output:
 
 1. **Retrieve** — the driver performs first-stage retrieval using BM25, returning 100 documents per query.
-Here, to minimize dependencies, RankLLM fetches cached results from a [Hugging Face dataset](https://huggingface.co/datasets/castorini/rank_llm_data).
+Here, to minimize dependencies, RankLLM downloads cached results from a [Hugging Face dataset](https://huggingface.co/datasets/castorini/rank_llm_data).
 2. **Rerank** — the driver performs reranking with monoT5, as described above.
 3. **Evaluate** — the driver finally invokes `trec_eval` to compute nDCG using the DL19 relevance judgments.
 
@@ -136,6 +136,8 @@ The nDCG@10 score is a bit lower with the smaller model used here.
 However, compare against the nDCG@10 score of 0.5058 with BM25 alone: the reranker improved the quality of the ranked list substantially by just reordering the top 100 documents from BM25.
 This improvement &mdash; a "cheap" first stage to narrow the field, a "smarter" (but more computationally expensive) reranker to improve the ranking &mdash; is the entire point of the retrieve-then-rerank architecture (and multi-stage retrieval in general).
 In subsequent lessons, we'll build on this idea to introduce listwise rerankers.
+
+Record the score you obtain; you'll need it later for the reproduction log, where we'll ask you to document your reproduction attempt.
 
 ### TREC DL20
 
@@ -161,6 +163,8 @@ ndcg_cut_10             all     0.6771
 The same pattern holds for DL20: compared with the corresponding BM25 + monoT5 result in Table 1, row (1), the result here is also expected to be slightly lower.
 However, we've substantively improved over the BM25 baseline, which achieves an nDCG@10 of 0.4796.
 
+Record the score you obtain; you'll need it later for the reproduction log, where we'll ask you to document your reproduction attempt.
+
 ## BYOGPU
 
 BYOGPU stands for "Bring Your Own GPU".
@@ -178,10 +182,10 @@ However, we can offer two alternatives:
 - Purchase a [Google Colab Pro](https://colab.research.google.com/) subscription for $13.99 CAD.
 - Start with free credits offered by [Modal](http://modal.com/).
 
-To be clear, for this lesson, monoT5 can be run on Google Colab using the _free_ T4 GPU, but nothing else in the sequence.
+To be clear, for this lesson, monoT5 can be run on Google Colab using the _free_ T4 GPU, but subsequent lessons in the sequence require a more capable GPU that's not available on the free tier.
 
 Obviously, _free_ (via Modal) is better than having to pay (via Google Colab Pro).
-However, just recognize that Modal is a startup, and terms of the offer might arbitrarily change...
+However, just recognize that Modal is a startup, and the terms of the offer might arbitrarily change...
 
 GPUs are a fact of life for every aspiring deep learning researcher.
 In the same way we expect you to have access to a computer when going through these lessons, we expect you to have access to a GPU.
@@ -190,7 +194,7 @@ Instructions for both are provided below.
 ## Reranking on Colab (Optional)
 
 A GPU speeds up monoT5 reranking, and the [Google Colab CLI](https://github.com/googlecolab/google-colab-cli) is the easiest way to access one if you don't have suitable hardware locally.
-It lets you provision Colab GPU runtimes, run code on them, and pull results back — all from your own terminal, no browser notebook involved.
+It lets you provision Colab GPU runtimes, run code on them, and pull results back &mdash; all from your own terminal, no browser notebook involved.
 
 The CLI supports **Linux and macOS only** (no Windows).
 Install it with `uv`:
@@ -202,7 +206,7 @@ uv tool install google-colab-cli
 The first command that contacts Colab will walk you through authenticating with your Google account.
 
 Now provision your first runtime.
-`colab new` allocates a VM and registers it as a named *session*; every later command addresses that session with `-s`:
+The command `colab new` allocates a VM and registers it as a named session; every later command addresses that session with `-s`:
 
 ```bash
 colab new -s rankllm --gpu T4
@@ -215,7 +219,7 @@ Check what you got:
 colab status -s rankllm
 ```
 
-`colab exec` sends Python code to the session's Jupyter kernel — from stdin, or from a local `.py` file with `-f` (the file is read locally and transmitted; you never upload it yourself).
+The command `colab exec` sends Python code to the session's Jupyter kernel &mdash; from stdin or from a local `.py` file with `-f` (the file is read locally and transmitted).
 Say hello:
 
 ```bash
@@ -226,7 +230,7 @@ Two quirks worth knowing before you run anything serious:
 
 - A freshly provisioned kernel sometimes drops the first connection (`Connection was lost`).
   This is harmless — just re-run the command.
-- `colab exec` has a **30-second default timeout**.
+- The command `colab exec` has a 30-second default timeout.
   Long-running work needs an explicit `--timeout` (in seconds), as shown in the environment setup below.
 
 Confirm the GPU is really there:
@@ -237,34 +241,30 @@ echo "import subprocess; print(subprocess.check_output(['nvidia-smi', '-L'], tex
 
 You should see something like `GPU 0: Tesla T4 (UUID: ...)`.
 
-### Set up the environment on the VM
+### Setting Up the Environment on Colab
 
-Environment setup is boilerplate, so it's prepackaged.
-[`scripts/colab_setup.py`](../scripts/colab_setup.py) installs JDK 21 (Pyserini sits on Anserini, which is Java), clones rank_llm, and pip-installs it with the `pyserini` extra.
-Everything else the pipeline needs — the prebuilt index, the relevance judgments (qrels), `trec_eval` — Pyserini downloads and caches on first use.
-Fetch the script and send it to the session with an explicit timeout — installation takes a few minutes:
-
-TODO: don't need the `curl` since we're assuming that `rank_llm` has already been checked out?
+Environment setup is boilerplate, so it's prepackaged as [`scripts/colab_setup.py`](../scripts/colab_setup.py).
+The script installs JDK 21 (Pyserini sits on Anserini, which is Java), clones `rank_llm`, and installs it with `uv` (as recommended in the [README](../README.md)) with the `pyserini` and `vllm` extras.
+Everything else the pipeline needs is downloaded and cached on first use.
+From the root of your `rank_llm` local clone, send the script to the session with an explicit timeout; installation might take a few minutes:
 
 ```bash
-curl -fsSO https://raw.githubusercontent.com/castorini/rank_llm/main/scripts/colab_setup.py
-colab exec -s rankllm -f colab_setup.py --timeout 3600
+colab exec -s rankllm -f scripts/colab_setup.py --timeout 3600
 ```
 
-Do skim [the file](../scripts/colab_setup.py) — it's ~40 lines.
-Beyond the four setup commands, the one thing it has to work around is that the Colab kernel only forwards *Python-level* stdout: the OS-level output of child processes (`apt`, `git`, `pip`, `curl`) is invisible unless the script captures and re-prints it, which is what its small `sh()` helper does.
+Do skim [the setup script](../scripts/colab_setup.py) to understand what it's doing.
+Beyond the setup commands, it has to work around the Colab kernel only forwarding Python-level stdout: the OS-level output of child processes (`apt`, `git`, `curl`, `uv`) is invisible unless the script captures and re-prints it, which is what its small `sh()` helper does.
 Without that, a failing install would die silently and you'd have nothing to debug with.
 
 Wait for the final `setup ok`.
 
-### Run the pipeline, line by line
+### Running the Reranking Pipeline on Colab
 
 You should run the actual experiment interactively, not through a wrapper.
-`colab console` drops you into a real shell on the VM (backed by tmux, so if your connection drops, re-running the same command reattaches to your work):
+The command `colab ssh` opens an SSH shell on the VM:
 
 ```bash
-colab console -s rankllm
-
+colab ssh -s rankllm
 cd /content/rank_llm
 ```
 
@@ -277,7 +277,7 @@ tar czf /content/rerank_results.tar.gz -C /content/rank_llm rerank_results
 exit
 ```
 
-### Download the results and clean up
+### Wrapping Up on Colab
 
 Back on your machine, pull the archive, unpack it, and poke around — these are the same artifacts you'll be working with throughout onboarding:
 
@@ -309,7 +309,7 @@ modal setup
 
 On Intel Macs, the CLI currently needs a cbor2 pin: `uv tool install --python 3.12 --with "cbor2<6" modal` (reported by [@GuranshSinghKohli](https://github.com/GuranshSinghKohli)).
 
-### Set up the environment
+### Setting Up the Environment on Modal
 
 Environment setup is prepackaged in [`scripts/modal_setup.py`](../scripts/modal_setup.py).
 From the root of your rank_llm clone, run the setup check:
@@ -332,7 +332,7 @@ The vLLM parts matter in the later lessons, not for monoT5:
 - The Modal Volume `rank-llm-onboarding-cache`, mounted at `/cache`, keeps model weights and indexes across sessions, so they download once.
 - The image copies your clone's `src/`, so the commit for your reproduction log entry is your local HEAD; commit or stash any changes under `src/` first.
 
-### Run the pipeline, line by line
+### Running the Reranking Pipeline on Modal
 
 Open a shell on an A100 with that image and volume:
 
@@ -363,7 +363,7 @@ cp -r rerank_results /cache/
 exit
 ```
 
-### Download the results and clean up
+### Wrapping Up on Modal
 
 Back on your machine, pull the results from the volume and poke around:
 
@@ -379,14 +379,32 @@ modal app list
 modal billing report --for today
 ```
 
-## Wrapping Up
+## Adding to the Reproduction Log
 
-That's it!
-Follow the instructions below to add an entry to the reproduction log, then go on to [the RankZephyr guide](onboarding-rz.md).
+Before moving on to [the RankZephyr lesson](onboarding-rz.md), record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
+
+Add your `ndcg_cut_10` scores for DL19 and DL20 to the tables below (under "Observed Scores").
+For each score, if it is present in the table, increase its frequency by 1.
+If your score is not already present, add a new row (in descending order of score) to the corresponding table with frequency 1.
+
+Then add a log entry:
+
++ Follow the same format as the existing entries:
+  Use the commit you checked out for this lesson, which must be on RankLLM's `main` branch.
+  Link to `castorini/rank_llm`, using the full commit hash in the URL and its first seven hexadecimal characters as the link text.
++ Provide details about your setup in the description of your pull request (e.g., Colab or Modal, operating system, environment and configuration, etc.).
++ Provide some indication of success (e.g., everything worked) or document issues you encountered. Report your scores.
++ Confirm that your new entry is chronologically sorted in ascending order by reproduction date (oldest first).
++ Include additional edits in the pull request if you think this lesson can be improved (e.g., you caught a typo).
++ Make sure that your diffs are clean.
+  Unless you have explicitly modified the lesson (per above), your diff for each page should contain only your new log entry and modifications to the observed score table, nothing else.
+
+Do _not_ send a separate pull request for each lesson in the onboarding path; instead, send a single pull request for all edits.
+If you have any questions, look at previous pull requests for examples.
 
 ## Reproduction Log[*](https://github.com/castorini/pyserini/blob/master/docs/reproducibility.md)
 
-After completing this guide, add your `ndcg_cut_10` for runs on both DL19 and DL20 to the tables below, then add a log entry beneath them following the convention from the previous onboarding guides.
+### Observed Scores
 
 | monoT5 DL19 | Frequency |
 |-------------|-----------|
@@ -396,10 +414,7 @@ After completing this guide, add your `ndcg_cut_10` for runs on both DL19 and DL
 |-------------|-----------|
 | 0.6771      | 8         |
 
-For each result, if it is present in the corresponding table above, please increase its frequency by 1.
-If a result is not present, add a new row (in sorted order) to the corresponding table with frequency 1.
-
-After editing the tables above, add a log entry here as well like the previous guides:
+### Entries
 
 + Results reproduced by [@dawoodkhandev](https://github.com/dawoodkhandev) on 2026-08-06 (commit [`e2ceebe`](https://github.com/castorini/rank_llm/commit/e2ceebe68126430c0960f7282e14c709865d66cb))
 + Results reproduced by [@Evan-Lowry](https://github.com/Evan-Lowry) on 2026-08-27 (commit [`8ad18be`](https://github.com/castorini/rank_llm/commit/8ad18be76c90aa97ffae50b84dbc326bedc724fd))
