@@ -107,6 +107,13 @@ class TestCLIHTTP(unittest.TestCase):
         kwargs = reranker_class.create_model_coordinator.call_args.kwargs
         self.assertTrue(kwargs["use_litellm"])
 
+    def test_initialize_reranker_uses_model_batch_default(self):
+        from rank_llm.api.runtime import initialize_reranker
+
+        with patch("rank_llm.api.runtime.Reranker") as reranker_class:
+            initialize_reranker(ServerConfig(model_path="Qwen/Qwen3-Reranker-8B"))
+        self.assertEqual(reranker_class.create_model_coordinator.call_args.kwargs["batch_size"], 2)
+
     def test_serve_http_with_litellm_reaches_app_creation(self):
         from rank_llm.cli.main import main
 

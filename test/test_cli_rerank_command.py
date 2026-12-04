@@ -98,6 +98,30 @@ class TestCLIRerankCommand(unittest.TestCase):
         envelope = json.loads(stdout.getvalue())
         self.assertEqual(envelope["artifacts"][0]["value"], [{"direct": True}])
 
+    def test_rerank_model_batch_defaults(self):
+        cases = (
+            ("model", [], 32),
+            ("Qwen/Qwen3-Reranker-4B", [], 4),
+            ("Qwen/Qwen3-Reranker-8B", [], 2),
+            ("rlhn/Qwen2.5-3B-rlhn-680K-reranker", [], 16),
+            ("Qwen/Qwen3-Reranker-8B", ["--batch-size", "7"], 7),
+        )
+        for model, options, expected in cases:
+            with self.subTest(model=model, options=options):
+                with patch("rank_llm.cli.main.run_mcp_rerank", return_value=[]) as mocked:
+                    exit_code = main(
+                        [
+                            "rerank",
+                            "--model-path",
+                            model,
+                            "--input-json",
+                            '{"query":"cats","candidates":["doc"]}',
+                            *options,
+                        ]
+                    )
+                self.assertEqual(exit_code, 0)
+                self.assertEqual(mocked.call_args.kwargs["batch_size"], expected)
+
     def test_rerank_rejects_conflicting_backend_flags(self):
         payload = '{"query":"cats","candidates":["doc one"]}'
         conflicting_flags = (

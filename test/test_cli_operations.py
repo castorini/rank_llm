@@ -112,6 +112,16 @@ class TestCLIOperations(unittest.TestCase):
         self.assertEqual(kwargs["max_passage_words"], 222)
         self.assertTrue(kwargs["use_litellm"])
 
+    def test_retrieve_handler_uses_model_batch_default(self):
+        runner = Mock(return_value=[])
+        run_mcp_retrieve_and_rerank(
+            model_path="Qwen/Qwen3-Reranker-8B",
+            dataset="dl19",
+            retrieval_method=RetrievalMethod.BM25,
+            runner=runner,
+        )
+        self.assertEqual(runner.call_args.kwargs["batch_size"], 2)
+
     def test_run_evaluate_aggregate_uses_custom_runner(self):
         runner = Mock()
         summary = run_evaluate_aggregate(

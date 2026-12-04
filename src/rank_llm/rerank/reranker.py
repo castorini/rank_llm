@@ -15,6 +15,19 @@ from rank_llm.rerank.rankllm import RankLLM
 TEMPLATES = files("rank_llm.rerank.prompt_templates")
 
 
+def resolve_batch_size(model_path: str, batch_size: int | None) -> int:
+    if batch_size is not None:
+        return batch_size
+    model = model_path.lower()
+    if "qwen3-reranker-8b" in model:
+        return 2
+    if "qwen3-reranker" in model:
+        return 4
+    if "qwen2.5-3b-rlhn-680k-reranker" in model or "gaggle-reranker" in model:
+        return 16
+    return 32
+
+
 class Reranker:
     def __init__(self, model_coordinator: RankLLM | None) -> None:
         self._model_coordinator = model_coordinator
@@ -634,6 +647,26 @@ class Reranker:
                 batch_size=batch_size,
             )
             print(f"Completed loading {model_path}")
+        elif "qwen3-reranker" in model_path.lower() and not base_url:
+            from rank_llm.rerank.pointwise.qwen3_reranker import Qwen3Reranker
+
+            model_coordinator = Qwen3Reranker(
+                model=model_path,
+                prompt_template_path=kwargs.get("prompt_template_path")
+                or TEMPLATES / "qwen3_reranker_template.yaml",
+                device=kwargs.get("device", "cuda"),
+                batch_size=resolve_batch_size(model_path, kwargs.get("batch_size")),
+            )
+        elif "qwen2.5-3b-rlhn-680k-reranker" in model_path.lower():
+            from rank_llm.rerank.pointwise.rlhn_reranker import RLHNReranker
+
+            model_coordinator = RLHNReranker(
+                model=model_path,
+                prompt_template_path=kwargs.get("prompt_template_path")
+                or TEMPLATES / "rlhn_reranker_template.yaml",
+                device=kwargs.get("device", "cuda"),
+                batch_size=resolve_batch_size(model_path, kwargs.get("batch_size")),
+            )
         elif "gaggle-reranker" in model_path.lower():
             from rank_llm.rerank.pointwise.gaggle_reranker import GaggleReranker
 
@@ -642,7 +675,7 @@ class Reranker:
                 prompt_template_path=kwargs.get("prompt_template_path")
                 or TEMPLATES / "gaggle_template.yaml",
                 device=kwargs.get("device", "cuda"),
-                batch_size=kwargs.get("batch_size", 16),
+                batch_size=resolve_batch_size(model_path, kwargs.get("batch_size")),
             )
         elif "jina-reranker" in model_path.lower():
             from rank_llm.rerank.pointwise.jina_reranker import JinaReranker
