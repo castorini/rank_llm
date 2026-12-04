@@ -98,7 +98,7 @@ Therefore, the nDCG@10 scores you obtain here will be slightly lower than in the
 From [earlier in the onboarding lessons](https://github.com/castorini/anserini/blob/master/docs/start-here.md), you already learned about evaluating the quality of a ranked list using different metrics.
 Here, we are using a metric called nDCG@10.
 With only BM25 as the first-stage retriever, we get an nDCG@10 of 0.5058 for TREC DL19 and 0.4796 for TREC DL20.
-This establishes a baseline for reranking; i.e., we want our reranker to improve upon this score.
+These scores establish baselines for reranking; i.e., we want our reranker to improve upon them.
 
 ### TREC DL19
 
@@ -116,7 +116,7 @@ rank-llm rerank \
 Three things happen, and you'll see each in the output:
 
 1. **Retrieve** — the driver performs first-stage retrieval using BM25, returning 100 documents per query.
-Here, to minimize dependencies, RankLLM fetches cached results from a [Hugging Face dataset](https://huggingface.co/datasets/castorini/rank_llm_data).
+Here, to minimize dependencies, RankLLM downloads cached results from a [Hugging Face dataset](https://huggingface.co/datasets/castorini/rank_llm_data).
 2. **Rerank** — the driver performs reranking with monoT5, as described above.
 3. **Evaluate** — the driver finally invokes `trec_eval` to compute nDCG using the DL19 relevance judgments.
 
@@ -137,8 +137,7 @@ However, compare against the nDCG@10 score of 0.5058 with BM25 alone: the rerank
 This improvement &mdash; a "cheap" first stage to narrow the field, a "smarter" (but more computationally expensive) reranker to improve the ranking &mdash; is the entire point of the retrieve-then-rerank architecture (and multi-stage retrieval in general).
 In subsequent lessons, we'll build on this idea to introduce listwise rerankers.
 
-You'll want to record somewhere the scores you get:
-At the end of the lesson, we'll ask you to send a PR documenting your reproduction attempt; the score will be needed there.
+Record the score you obtain; you'll need it later for the reproduction log, where we'll ask you to document your reproduction attempt.
 
 ### TREC DL20
 
@@ -164,8 +163,7 @@ ndcg_cut_10             all     0.6771
 The same pattern holds for DL20: compared with the corresponding BM25 + monoT5 result in Table 1, row (1), the result here is also expected to be slightly lower.
 However, we've substantively improved over the BM25 baseline, which achieves an nDCG@10 of 0.4796.
 
-You'll want to record somewhere the scores you get:
-At the end of the lesson, we'll ask you to send a PR documenting your reproduction attempt; the score will be needed there.
+Record the score you obtain; you'll need it later for the reproduction log, where we'll ask you to document your reproduction attempt.
 
 ## BYOGPU
 
@@ -187,7 +185,7 @@ However, we can offer two alternatives:
 To be clear, for this lesson, monoT5 can be run on Google Colab using the _free_ T4 GPU, but subsequent lessons in the sequence require a more capable GPU that's not available on the free tier.
 
 Obviously, _free_ (via Modal) is better than having to pay (via Google Colab Pro).
-However, just recognize that Modal is a startup, and terms of the offer might arbitrarily change...
+However, just recognize that Modal is a startup, and the terms of the offer might arbitrarily change...
 
 GPUs are a fact of life for every aspiring deep learning researcher.
 In the same way we expect you to have access to a computer when going through these lessons, we expect you to have access to a GPU.
@@ -383,11 +381,11 @@ modal billing report --for today
 
 ## Adding to the Reproduction Log
 
-Before you move on to [the RankZephyr lesson](onboarding-rz.md), record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
+Before moving on to [the RankZephyr lesson](onboarding-rz.md), record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
 
-Add your `ndcg_cut_10` score for DL19 and DL20 to the tables below (under "Observed Scores").
-For each result, if it is present in the table, increase its frequency by 1.
-If a result is not present, add a new row (in sorted order) to the corresponding table with frequency 1.
+Add your `ndcg_cut_10` scores for DL19 and DL20 to the tables below (under "Observed Scores").
+For each score, if it is present in the table, increase its frequency by 1.
+If your score is not already present, add a new row (in descending order of score) to the corresponding table with frequency 1.
 
 Then add a log entry:
 
@@ -395,9 +393,9 @@ Then add a log entry:
   Use the commit you checked out for this lesson, which must be on RankLLM's `main` branch.
   Link to `castorini/rank_llm`, using the full commit hash in the URL and its first seven hexadecimal characters as the link text.
 + Provide details about your setup in the description of your pull request (e.g., Colab or Modal, operating system, environment and configuration, etc.).
-+ Provide some indication of success (e.g., everything worked) or document issues you encountered.
++ Provide some indication of success (e.g., everything worked) or document issues you encountered. Report your scores.
 + Confirm that your new entry is chronologically sorted in ascending order by reproduction date (oldest first).
-+ Include additional edits in the pull request if you think this lesson can be improved (e.g., you caught a typo or think a clarification is warranted).
++ Include additional edits in the pull request if you think this lesson can be improved (e.g., you caught a typo).
 + Make sure that your diffs are clean.
   Unless you have explicitly modified the lesson (per above), your diff for each page should contain only your new log entry and modifications to the observed score table, nothing else.
 
