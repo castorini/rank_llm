@@ -18,7 +18,6 @@ from pathlib import Path
 import modal
 
 root = Path(__file__).resolve().parents[1]
-CU128 = "https://download.pytorch.org/whl/cu128"
 PACKAGES = ("rank-llm", "vllm", "torch", "transformers", "pyserini")
 
 image = (
@@ -26,16 +25,19 @@ image = (
     .apt_install("openjdk-21-jdk-headless")
     .add_local_file(str(root / "pyproject.toml"), "/opt/rank_llm/pyproject.toml", copy=True)
     .add_local_file(str(root / "requirements.txt"), "/opt/rank_llm/requirements.txt", copy=True)
+    .add_local_file(str(root / "uv.lock"), "/opt/rank_llm/uv.lock", copy=True)
     .add_local_file(str(root / "README.md"), "/opt/rank_llm/README.md", copy=True)
     .add_local_file(str(root / "LICENSE"), "/opt/rank_llm/LICENSE", copy=True)
     .add_local_dir(str(root / "src"), "/opt/rank_llm/src", copy=True)
-    # The install and pin steps from the Colab section of docs/onboarding-rz.md, in the same
-    # order. The pins are kept so results compare with the guides' reproduction tables.
-    .run_commands("pip install -e '/opt/rank_llm[vllm,pyserini]' onnxruntime")
+    # Install exactly what the repo's uv.lock resolves. uv installs into the image's system
+    # Python (/usr/local), so Modal functions and the shell see the same packages; --inexact
+    # keeps packages the lock does not list, such as pip and uv itself. onnxruntime comes from
+    # the lock (a Pyserini dependency).
+    .pip_install("uv==0.13.1")
     .run_commands(
-        f"pip install --force-reinstall 'vllm==0.11.0' 'torch==2.8.0' --extra-index-url {CU128}"
+        "cd /opt/rank_llm && UV_PROJECT_ENVIRONMENT=/usr/local UV_PYTHON_DOWNLOADS=never "
+        "uv sync --frozen --inexact --no-dev --extra vllm --extra pyserini"
     )
-    .run_commands("pip install 'transformers==4.55.4'")
     .workdir("/opt/rank_llm")
     .env(
         {
@@ -43,15 +45,13 @@ image = (
             "PYSERINI_CACHE": "/cache/pyserini",
             "JAVA_HOME": "/usr/lib/jvm/java-21-openjdk-amd64",
             # vLLM forks its engine process after CUDA is initialized; spawn avoids
-            # "Cannot re-initialize CUDA in forked subprocess".
+            # "Cannot re-initialize CUDA in forked subprocess". Re-verified as required on
+            # vllm 0.20.1 on 2026-12-04.
             "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
-            # The FlashInfer sampler JIT-compiles with nvcc, which the image lacks.
-            # vLLM 0.11.0 reads this with int(), so it must be "0". The guide commands
-            # decode at temperature 0.0, where vLLM takes the argmax before this sampler.
-            "VLLM_USE_FLASHINFER_SAMPLER": "0",
         }
     )
     # Triton compiles a C launcher stub at runtime; ubuntu:24.04 has no compiler.
+    # Re-verified as required on vllm 0.20.1 / torch 2.11 on 2026-12-04.
     .apt_install("build-essential")
 )
 cache = modal.Volume.from_name("rank-llm-onboarding-cache", create_if_missing=True)
@@ -60,7 +60,7 @@ app = modal.App("rank-llm-onboarding", image=image)
 
 @app.function(timeout=900, scaledown_window=2, volumes={"/cache": cache})
 def smoke():
-    """CPU only: checks the image, pins, Java, Pyserini and the CLI before any GPU time."""
+    """CPU only: checks the image, versions, Java, Pyserini and the CLI before any GPU time."""
     import torch
     from pyserini.search.lucene import LuceneImpactSearcher
 
