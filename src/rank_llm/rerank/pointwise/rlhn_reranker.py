@@ -10,20 +10,18 @@ from rank_llm.data import Result
 from rank_llm.rerank.pointwise.pointwise_rankllm import PointwiseRankLLM
 
 TEMPLATES = files("rank_llm.rerank.prompt_templates")
+TEMPLATE = TEMPLATES / "rlhn_reranker_template.yaml"
 
 
 class RLHNReranker(PointwiseRankLLM):
     def __init__(
         self,
         model: str = "rlhn/Qwen2.5-3B-rlhn-680K-reranker",
-        prompt_template_path: str = TEMPLATES / "rlhn_reranker_template.yaml",
+        prompt_template_path: str = TEMPLATE,
         device: str = "cuda",
         batch_size: int = 16,
     ):
-        if (
-            Path(prompt_template_path).resolve()
-            != Path(TEMPLATES / "rlhn_reranker_template.yaml").resolve()
-        ):
+        if Path(prompt_template_path).resolve() != Path(TEMPLATE).resolve():
             raise ValueError("RLHN reranker uses a fixed prompt template")
         super().__init__(
             model=model,
@@ -58,9 +56,8 @@ class RLHNReranker(PointwiseRankLLM):
         if passage is None:
             raise ValueError("Candidate document has no passage text")
         title = f"{doc['title']} " if doc.get("title") else ""
-        prompt = self._inference_handler._format_template(
-            "body", {"query": result.query.text, "doc_content": title + passage}
-        )
+        values = {"query": result.query.text, "doc_content": title + passage}
+        prompt = self._inference_handler._format_template("body", values)
         return prompt, self.get_num_tokens(prompt)
 
     @torch.no_grad()

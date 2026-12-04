@@ -10,20 +10,18 @@ from rank_llm.data import Result
 from rank_llm.rerank.pointwise.pointwise_rankllm import PointwiseRankLLM
 
 TEMPLATES = files("rank_llm.rerank.prompt_templates")
+TEMPLATE = TEMPLATES / "qwen3_reranker_template.yaml"
 
 
 class Qwen3Reranker(PointwiseRankLLM):
     def __init__(
         self,
         model: str,
-        prompt_template_path: str = TEMPLATES / "qwen3_reranker_template.yaml",
+        prompt_template_path: str = TEMPLATE,
         device: str = "cuda",
         batch_size: int = 4,
     ):
-        if (
-            Path(prompt_template_path).resolve()
-            != Path(TEMPLATES / "qwen3_reranker_template.yaml").resolve()
-        ):
+        if Path(prompt_template_path).resolve() != Path(TEMPLATE).resolve():
             raise ValueError("Qwen3-Reranker uses a fixed prompt template")
         super().__init__(
             model=model,
@@ -42,9 +40,8 @@ class Qwen3Reranker(PointwiseRankLLM):
         body = self._inference_handler.template["body"]
         prefix, rest = body.split("{query}")
         middle, suffix = rest.split("{doc_content}")
-        self._prefix = self._encode(
-            self._inference_handler.template["system_message"]
-        ) + self._encode(prefix)
+        system = self._inference_handler.template["system_message"]
+        self._prefix = self._encode(system) + self._encode(prefix)
         self._middle = self._encode(middle)
         self._suffix = self._encode(suffix)
 
@@ -76,9 +73,8 @@ class Qwen3Reranker(PointwiseRankLLM):
 
     @torch.no_grad()
     def run_llm_batched(self, prompts: list[list[int]]) -> tuple[list[str], list[int], list[float]]:
-        batch = self._tokenizer.pad({"input_ids": prompts}, padding=True, return_tensors="pt").to(
-            self._device
-        )
+        batch = self._tokenizer.pad({"input_ids": prompts}, padding=True, return_tensors="pt")
+        batch = batch.to(self._device)
         logits = self._llm(**batch).logits[:, -1, :].float()
         scores = (logits[:, self._yes] - logits[:, self._no]).tolist()
         return [str(score) for score in scores], [0] * len(scores), scores
