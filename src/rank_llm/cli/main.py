@@ -125,7 +125,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=RetrievalMethod,
         choices=list(RetrievalMethod),
     )
-    rerank_parser.add_argument("--batch-size", dest="batch_size", type=int, default=32)
+    rerank_parser.add_argument("--batch-size", dest="batch_size", type=int)
     rerank_parser.add_argument("--top-k-candidates", dest="top_k_candidates", type=int, default=100)
     rerank_parser.add_argument("--top-k-rerank", dest="top_k_rerank", type=int, default=-1)
     rerank_parser.add_argument("--max-queries", dest="max_queries", type=int, default=-1)
@@ -276,7 +276,7 @@ def build_parser() -> argparse.ArgumentParser:
     serve_http_parser.add_argument("--host", default="0.0.0.0")
     serve_http_parser.add_argument("--port", type=int, default=8082)
     serve_http_parser.add_argument("--model-path", required=True, dest="model_path")
-    serve_http_parser.add_argument("--batch-size", dest="batch_size", type=int, default=32)
+    serve_http_parser.add_argument("--batch-size", dest="batch_size", type=int)
     serve_http_parser.add_argument(
         "--top-k-rerank",
         dest="top_k_rerank",
@@ -658,9 +658,23 @@ def _validation_error_response(
     )
 
 
+def _rerank_batch_size(model_path: str, batch_size: int | None) -> int:
+    if batch_size is not None:
+        return batch_size
+    model = model_path.lower()
+    if "qwen3-reranker-8b" in model:
+        return 2
+    if "qwen3-reranker" in model:
+        return 4
+    if "qwen2.5-3b-rlhn-680k-reranker" in model:
+        return 16
+    return 32
+
+
 def _run_rerank_command(args: argparse.Namespace) -> CommandResponse:
     _validate_rerank_sources(args)
     _validate_rerank_backend_flags(args, command="rerank")
+    batch_size = _rerank_batch_size(args.model_path, args.batch_size)
     direct_mode = args.input_json is not None or args.stdin
     if direct_mode:
         payload = _read_direct_payload(args)
@@ -681,7 +695,7 @@ def _run_rerank_command(args: argparse.Namespace) -> CommandResponse:
             query_text=normalized["query_text"],
             query_id=normalized["query_id"],
             candidates=normalized["candidates"],
-            batch_size=args.batch_size,
+            batch_size=batch_size,
             top_k_rerank=args.top_k_rerank,
             context_size=args.context_size,
             num_gpus=args.num_gpus,
@@ -729,7 +743,7 @@ def _run_rerank_command(args: argparse.Namespace) -> CommandResponse:
         results = run_mcp_retrieve_and_rerank(
             model_path=args.model_path,
             query=args.query,
-            batch_size=args.batch_size,
+            batch_size=batch_size,
             dataset=args.dataset or "",
             requests_file=args.requests_file or "",
             qrels_file=args.qrels_file,
@@ -1002,7 +1016,7 @@ def _run_serve_command(args: argparse.Namespace) -> CommandResponse:
             host=args.host,
             port=args.port,
             model_path=args.model_path,
-            batch_size=args.batch_size,
+            batch_size=_rerank_batch_size(args.model_path, args.batch_size),
             top_k_rerank=args.top_k_rerank,
             context_size=args.context_size,
             num_gpus=args.num_gpus,
