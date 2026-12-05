@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Sequence
 from typing import Any, NoReturn
@@ -1071,6 +1072,8 @@ def _run_command(args: argparse.Namespace) -> CommandResponse:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # vLLM must use spawn: CUDA is already initialized before it starts workers.
+    os.environ.setdefault("VLLM_WORKER_MULTIPROC_METHOD", "spawn")
     argv = list(argv) if argv is not None else sys.argv[1:]
     parser = build_parser()
     config, config_path = load_config()
