@@ -97,8 +97,8 @@ The environment is identical; only the run commands change.
 ## Reranking on Modal (Optional)
 
 Use the same Modal shell as in the [monoT5 lesson](onboarding-monot5.md#reranking-on-modal-optional) and run the commands above from `/opt/rank_llm`.
-On a Modal A100-SXM4-40GB, they gave `ndcg_cut_10` 0.7723 on DL19 and 0.7858 on DL20.
-A session with both commands cost $0.27.
+On a Modal A100-SXM4-40GB, they gave `ndcg_cut_10` 0.7739 on DL19 and 0.7900 on DL20.
+The GPU costs $0.000583 per second while the shell is open; the two commands take about 5 minutes of shell time once the weights are cached, and the first run adds the downloads.
 
 ## Adding to the Reproduction Log
 

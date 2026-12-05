@@ -319,16 +319,14 @@ modal run scripts/modal_setup.py
 ```
 
 The first run builds the image, which takes a few minutes; later runs reuse it.
-The build prints a pip `dependency resolver` ERROR: Pyserini declares torch>=2.9 and transformers>=5, and the script's pins override that on purpose.
 Wait for the final `setup ok`.
 
 Do skim [the file](../scripts/modal_setup.py); it's about 100 lines.
 The vLLM parts matter in the later lessons, not for monoT5:
 
-- The pins (vllm 0.11.0, torch 2.8.0 from the cu128 index, transformers 4.55.4) are the same as in the [RankZephyr Colab section](onboarding-rz.md#reranking-on-colab-optional), so your numbers compare.
+- The image installs the exact versions in the repo's [`uv.lock`](../uv.lock) with `uv sync`, using the `vllm` and `pyserini` extras, so it tracks the repo's current dependencies rather than older pins.
 - `build-essential` is there because Triton compiles a small C stub at runtime.
 - `VLLM_WORKER_MULTIPROC_METHOD=spawn`: vLLM starts its engine process after CUDA is initialized, and a forked process cannot re-initialize CUDA.
-- `VLLM_USE_FLASHINFER_SAMPLER=0`: the FlashInfer sampler JIT-compiles with `nvcc`, which the image lacks, and at temperature 0, which the guide commands use, vLLM never calls it.
 - The Modal Volume `rank-llm-onboarding-cache`, mounted at `/cache`, keeps model weights and indexes across sessions, so they download once.
 - The image copies your clone's `src/`, so the commit for your reproduction log entry is your local HEAD; commit or stash any changes under `src/` first.
 
