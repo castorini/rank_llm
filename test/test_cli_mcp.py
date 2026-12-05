@@ -45,6 +45,7 @@ class TestCLIMCP(unittest.TestCase):
         self.assertEqual(result, [{"ok": True}])
         self.assertEqual(mocked.call_args.kwargs["model_path"], "model")
         self.assertEqual(mocked.call_args.kwargs["query_text"], "cats")
+        self.assertIsNone(mocked.call_args.kwargs["batch_size"])
 
     def test_register_rankllm_tools_uses_shared_retrieve_handler(self):
         mcp = FakeMCP()
@@ -61,6 +62,7 @@ class TestCLIMCP(unittest.TestCase):
         self.assertEqual(result, [{"ok": True}])
         self.assertEqual(mocked.call_args.kwargs["model_path"], "model")
         self.assertEqual(mocked.call_args.kwargs["dataset"], "dl19")
+        self.assertIsNone(mocked.call_args.kwargs["batch_size"])
 
     def test_run_mcp_server_uses_built_server(self):
         server = Mock()

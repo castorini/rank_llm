@@ -10,6 +10,7 @@ from typing import Any
 
 from rank_llm.data import Candidate, Query, Request, Result
 from rank_llm.rerank import IdentityReranker, Reranker
+from rank_llm.rerank.reranker import resolve_batch_size
 from rank_llm.retrieve.retrieval_method import RetrievalMethod
 from rank_llm.retrieve.retriever import RetrievalMode
 from rank_llm.utils import default_device
@@ -98,7 +99,7 @@ def run_script_rerank(
     options = {
         "model_path": args.model_path,
         "query": "",
-        "batch_size": args.batch_size,
+        "batch_size": resolve_batch_size(args.model_path, args.batch_size),
         "dataset": args.dataset,
         "retrieval_mode": retrieval_mode,
         "requests_file": args.requests_file,
@@ -148,7 +149,7 @@ def run_mcp_rerank(
     candidates: list[dict[str, Any]],
     query_id: str | int = "",
     extra_fields: dict[str, Any] | None = None,
-    batch_size: int = 32,
+    batch_size: int | None = None,
     top_k_rerank: int = -1,
     context_size: int = 4096,
     num_gpus: int = 1,
@@ -177,6 +178,7 @@ def run_mcp_rerank(
     max_passage_words: int = 300,
     reranker: Reranker | None = None,
 ) -> list[Result]:
+    batch_size = resolve_batch_size(model_path, batch_size)
     kwargs = locals().copy()
     del kwargs["model_path"]
     del kwargs["reranker"]
@@ -244,7 +246,7 @@ def run_mcp_retrieve_and_rerank(
     *,
     model_path: str,
     query: str = "",
-    batch_size: int = 32,
+    batch_size: int | None = None,
     dataset: str = "",
     requests_file: str = "",
     qrels_file: str = "",
@@ -283,6 +285,7 @@ def run_mcp_retrieve_and_rerank(
     runner: Callable[..., Any] = _default_retrieve_and_rerank,
     device_resolver: Callable[[], str] = default_device,
 ) -> list[Result] | Any:
+    batch_size = resolve_batch_size(model_path, batch_size)
     top_k_rerank = top_k_candidates if top_k_rerank == -1 else top_k_rerank
     retrieval_mode = RetrievalMode.DATASET if dataset else RetrievalMode.CACHED_FILE
     dataset_or_none = dataset or None

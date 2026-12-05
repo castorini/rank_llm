@@ -10,6 +10,7 @@ from rank_llm.cli.operations import normalize_direct_rerank_input, run_mcp_reran
 from rank_llm.cli.responses import CommandResponse
 from rank_llm.cli.spec import EXIT_CODES
 from rank_llm.rerank import Reranker
+from rank_llm.rerank.reranker import resolve_batch_size
 
 
 @dataclass
@@ -17,7 +18,7 @@ class ServerConfig:
     host: str = "0.0.0.0"
     port: int = 8082
     model_path: str = ""
-    batch_size: int = 32
+    batch_size: int | None = None
     top_k_rerank: int = -1
     context_size: int = 4096
     num_gpus: int = 1
@@ -201,7 +202,7 @@ def initialize_reranker(
             effective_config.model_path,
             None,
             False,
-            batch_size=effective_config.batch_size,
+            batch_size=resolve_batch_size(effective_config.model_path, effective_config.batch_size),
             context_size=effective_config.context_size,
             num_gpus=effective_config.num_gpus,
             prompt_template_path=effective_config.prompt_template_path or None,

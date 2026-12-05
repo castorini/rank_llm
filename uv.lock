@@ -3607,6 +3607,28 @@ wheels = [
 ]
 
 [[package]]
+name = "peft"
+version = "0.22.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "accelerate" },
+    { name = "huggingface-hub" },
+    { name = "numpy", version = "2.3.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "numpy", version = "2.4.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "packaging" },
+    { name = "psutil" },
+    { name = "pyyaml" },
+    { name = "safetensors" },
+    { name = "torch" },
+    { name = "tqdm" },
+    { name = "transformers" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/14/47/277ac750804eb771f8b7d3126870c01bb1270121b63e5b0a12e6e19b8fe4/peft-0.22.0.tar.gz", hash = "sha256:e7fca396b98e6c1b0b02538e45efd84875c4d0d074c29c837e372cd7c845647a", size = 1108661, upload-time = "2026-11-19T14:55:41.595Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/60/f2/107e752b64f5636ff92aed4010bad2448d9dd15d9fcf6c1c01b1075dfd76/peft-0.22.0-py3-none-any.whl", hash = "sha256:397f09710e3e1b6ad730211468839aa271732b51a50e99d4f44f2a6e8d9a9f0b", size = 886740, upload-time = "2026-11-19T14:55:39.08Z" },
+]
+
+[[package]]
 name = "pillow"
 version = "12.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -4589,6 +4611,7 @@ all = [
     { name = "numpy", version = "2.4.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
     { name = "openai" },
     { name = "pandas" },
+    { name = "peft" },
     { name = "pyserini" },
     { name = "python-dotenv" },
     { name = "six" },
@@ -4623,6 +4646,7 @@ litellm = [
     { name = "python-dotenv" },
 ]
 local = [
+    { name = "peft" },
     { name = "torch" },
     { name = "transformers", extra = ["sentencepiece"] },
 ]
@@ -4631,6 +4655,7 @@ mcp = [
     { name = "fastmcp" },
     { name = "openai" },
     { name = "pandas" },
+    { name = "peft" },
     { name = "pyserini" },
     { name = "python-dotenv" },
     { name = "tiktoken" },
@@ -4655,6 +4680,7 @@ server = [
     { name = "flask" },
     { name = "openai" },
     { name = "pandas" },
+    { name = "peft" },
     { name = "pyserini" },
     { name = "python-dotenv" },
     { name = "tiktoken" },
@@ -4670,12 +4696,14 @@ training = [
     { name = "deepspeed" },
     { name = "numpy", version = "2.3.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
     { name = "numpy", version = "2.4.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "peft" },
     { name = "six" },
     { name = "torch" },
     { name = "transformers", extra = ["sentencepiece"] },
 ]
 vllm = [
     { name = "openai" },
+    { name = "peft" },
     { name = "torch" },
     { name = "transformers", extra = ["sentencepiece"] },
     { name = "vllm" },
@@ -4707,6 +4735,7 @@ requires-dist = [
     { name = "openai", marker = "extra == 'openai'", specifier = ">=1.23.6" },
     { name = "openai", marker = "extra == 'vllm'", specifier = ">=1.23.6" },
     { name = "pandas", marker = "extra == 'pyserini'", specifier = ">=1.4.0" },
+    { name = "peft", marker = "extra == 'local'", specifier = ">=0.15.0" },
     { name = "pyserini", marker = "extra == 'pyserini'", specifier = "==2.4.0" },
     { name = "python-dotenv", marker = "extra == 'genai'", specifier = ">=1.0.1" },
     { name = "python-dotenv", marker = "extra == 'litellm'", specifier = ">=1.0.1" },

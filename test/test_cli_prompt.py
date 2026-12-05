@@ -46,6 +46,26 @@ class TestCLIPrompt(unittest.TestCase):
         self.assertIn("cats", messages[-1]["content"])
         self.assertIn("[1] doc one", messages[-1]["content"])
 
+    def test_prompt_render_qwen_includes_system_text(self):
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            exit_code = main(
+                [
+                    "--output",
+                    "json",
+                    "prompt",
+                    "render",
+                    "qwen3_reranker_template",
+                    "--input-json",
+                    '{"query":"cats","candidates":["doc one"]}',
+                ]
+            )
+        self.assertEqual(exit_code, 0)
+        messages = json.loads(stdout.getvalue())["artifacts"][0]["value"]["messages"]
+        self.assertEqual(messages[0]["role"], "system")
+        self.assertIn("Judge whether", messages[0]["content"])
+        self.assertIn("<Query>: cats", messages[1]["content"])
+
     def test_prompt_show_text_output(self):
         stdout = io.StringIO()
         with contextlib.redirect_stdout(stdout):
