@@ -218,8 +218,9 @@ cd /opt/rank_llm
 
 Run the commands above, then copy the results to the volume, exit, and download them as in the monoT5 lesson.
 
-On a Modal A100-SXM4-40GB, these commands gave `ndcg_cut_10` 0.7830 on DL19 and 0.8152 on DL20; for why scores vary, see the [experimental writeup](gpu-variability.md#reranking-effectiveness-with-rankzephyr-20261127).
+On a Modal A100-SXM4-40GB, these commands produced `ndcg_cut_10` scores of 0.7830 on DL19 and 0.8152 on DL20; for why scores vary, see the [experimental writeup](gpu-variability.md#reranking-effectiveness-with-rankzephyr-20261127).
 The GPU costs $0.000583 per second while the shell is open; the four monoT5 and RankZephyr commands take about 9 minutes of shell time once the weights are cached, and the first run adds the downloads.
+At that rate, nine minutes is about $0.30.
 
 ## Adding to the Reproduction Log
 
