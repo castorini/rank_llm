@@ -97,3 +97,64 @@ The `vllm_handler.py` uses continuous batching.
 Different completion timing can therefore change which prompts share a GPU batch.
 Batch-dependent floating-point differences can change the highest-scoring token when logits are close, despite greedy decoding.
 vLLM explicitly says its default configuration does not guarantee reproducibility ([vLLM documentation](https://docs.vllm.ai/en/stable/usage/reproducibility/)).
+
+### NVIDIA A100-SXM4-40GB (Modal)
+
+Next up, an NVIDIA A100-SXM4-40GB on [Modal](https://modal.com/) (driver 620.70.06), on 2026/12/04.
+This one runs CUDA 12.8 with `vllm` 0.11.0 and torch 2.8.0, the versions the Modal setup pinned at the time, so `vllm` is older here than the 0.20.1 used on the two GPUs above.
+Each configuration ran its ten trials one after another in a single container.
+
+These are the results, over ten trials:
+
+| Dataset | Batch size | Mean `ndcg_cut_10` | Sample SD | Min–max       | Runtime |
+| ------- | ---------: | -----------------: | --------: | ------------: | ------: |
+| DL19    | 1          | 0.7817             | 0         | 0.7817–0.7817 | 09:23   |
+| DL19    | 32         | 0.7798             | 0         | 0.7798–0.7798 | 01:21   |
+| DL20    | 1          | 0.8075             | 0         | 0.8075–0.8075 | 11:42   |
+| DL20    | 32         | 0.8082             | 0.00252   | 0.8063–0.8150 | 01:41   |
+
+With a batch size of 1, the run files are byte-identical within each dataset.
+
+With a batch size of 32 on DL19, all ten trials score 0.7798, but the run files are not identical: there are four distinct versions.
+They differ in the top 10 of two queries (131843 and 490595), where passages trade places with passages of the same relevance grade, so the per-query scores do not change.
+
+With a batch size of 32 on DL20, there are seven distinct run files.
+Trial 1 scores 0.8150; trials 2 to 10 score between 0.8063 and 0.8084.
+In all nine, queries 405163, 1136047, and 1108651 score lower than in trial 1, by the same amounts each time (0.2000, 0.1455, and 0.0880 `ndcg_cut_10`).
+
+The raw data:
+
+```bash
+# DL19, batch size=32
+a100-dec04/dl19-bs32/run-001.log:ndcg_cut_10            all     0.7798
+a100-dec04/dl19-bs32/run-002.log:ndcg_cut_10            all     0.7798
+a100-dec04/dl19-bs32/run-003.log:ndcg_cut_10            all     0.7798
+a100-dec04/dl19-bs32/run-004.log:ndcg_cut_10            all     0.7798
+a100-dec04/dl19-bs32/run-005.log:ndcg_cut_10            all     0.7798
+a100-dec04/dl19-bs32/run-006.log:ndcg_cut_10            all     0.7798
+a100-dec04/dl19-bs32/run-007.log:ndcg_cut_10            all     0.7798
+a100-dec04/dl19-bs32/run-008.log:ndcg_cut_10            all     0.7798
+a100-dec04/dl19-bs32/run-009.log:ndcg_cut_10            all     0.7798
+a100-dec04/dl19-bs32/run-010.log:ndcg_cut_10            all     0.7798
+
+# DL20, batch size=32
+a100-dec04/dl20-bs32/run-001.log:ndcg_cut_10            all     0.8150
+a100-dec04/dl20-bs32/run-003.log:ndcg_cut_10            all     0.8084
+a100-dec04/dl20-bs32/run-006.log:ndcg_cut_10            all     0.8084
+a100-dec04/dl20-bs32/run-007.log:ndcg_cut_10            all     0.8084
+a100-dec04/dl20-bs32/run-002.log:ndcg_cut_10            all     0.8078
+a100-dec04/dl20-bs32/run-010.log:ndcg_cut_10            all     0.8078
+a100-dec04/dl20-bs32/run-005.log:ndcg_cut_10            all     0.8069
+a100-dec04/dl20-bs32/run-009.log:ndcg_cut_10            all     0.8069
+a100-dec04/dl20-bs32/run-004.log:ndcg_cut_10            all     0.8063
+a100-dec04/dl20-bs32/run-008.log:ndcg_cut_10            all     0.8063
+```
+
+One more observation, from the vLLM logs: in every configuration, trial 1 compiled the model with `torch.compile` (about 28 seconds), and trials 2 to 10 loaded the compiled model from vLLM's cache in the container (about 6 seconds).
+At a batch size of 1, the fresh-compile trial 1 is byte-identical to the other trials.
+At a batch size of 32, trial 1's run file differs from every other trial's on both datasets: on DL19 with the same score, and on DL20 with the highest score.
+
+To see whether a fresh compile goes with trial 1's result, we ran five more DL20 trials at a batch size of 32 in one container on 2026/12/05, deleting the compile cache before each trial so that every trial compiled fresh.
+The five fresh-compile trials produced four distinct run files, with scores from 0.8101 to 0.8187 (0.8187, 0.8101, 0.8148, 0.8104, and 0.8104, in trial order), and none of them is byte-identical to trial 1's run file above.
+So on this card, a fresh compile does not yield a repeatable value either.
+Note that Modal filled this request with an NVIDIA A100-SXM4-80GB (same driver, same versions), not the A100-SXM4-40GB used above, so these five trials ran on a different card.
