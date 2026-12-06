@@ -1,5 +1,7 @@
 """Run the docs/gpu-variability.md RankZephyr experiment on a Modal A100.
 
+Results from this script are reported in docs/gpu-variability.md, in the NVIDIA A100 section.
+
 For one dataset and batch size, this runs the RankZephyr command from docs/onboarding-rz.md n
 times in one container, adding --batch-size, and saves every trial's log and run file to the
 volume:
