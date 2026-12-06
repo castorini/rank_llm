@@ -165,6 +165,8 @@ However, we've substantively improved over the BM25 baseline, which achieves an 
 
 Record the score you obtain; you'll need it later for the reproduction log, where we'll ask you to document your reproduction attempt.
 
+To inspect and customize retrieval, reranking, and evaluation one query at a time, continue with [Retrieve, rerank, and evaluate programmatically](retrieve-rerank-evaluate.md).
+
 ## BYOGPU
 
 BYOGPU stands for "Bring Your Own GPU".
