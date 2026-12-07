@@ -19,7 +19,9 @@ class TestRLHNReranker(unittest.TestCase):
         peft = ModuleType("peft")
         peft.PeftConfig = MagicMock()
         peft.PeftModel = MagicMock()
-        peft.PeftConfig.from_pretrained.return_value = SimpleNamespace(base_model_name_or_path="base")
+        peft.PeftConfig.from_pretrained.return_value = SimpleNamespace(
+            base_model_name_or_path="base"
+        )
 
         tokenizer = MagicMock()
         tokenizer.pad_token_id = 0
