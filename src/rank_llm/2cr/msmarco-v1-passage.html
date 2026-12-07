@@ -1398,6 +1398,73 @@ Command to generate and evaluate run on TREC 2019 queries:
 
 </div></td>
 </tr>
+<!-- Condition: Qwen3-Reranker 8B -->
+<tr class="accordion-toggle collapsed" id="row17" data-toggle="collapse" data-parent="#row17" href="#collapse17">
+<td class="expand-button"></td>
+<td style="min-width: 85px">[4]</td>
+<td style="min-width: 400px">Qwen3-Reranker 8B</td>
+<td>-</td>
+<td>BM25</td>
+<td>100</td>
+<td></td>
+<td>0.7338</td>
+<td>0.6657</td>
+</tr>
+<tr class="hide-table-padding">
+<td></td>
+<td colspan="11">
+<div id="collapse17" class="collapse in p-3">
+
+<!-- Tabs navs -->
+<ul class="nav nav-tabs mb-3" id="row17-tabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <a class="nav-link active" id="row17-tab1-header" data-mdb-toggle="tab" href="#row17-tab1" role="tab" aria-controls="row17-tab1" aria-selected="true" style="text-transform:none">TREC 2019</a>
+  </li>
+  <li class="nav-item" role="presentation">
+    <a class="nav-link" id="row17-tab2-header" data-mdb-toggle="tab" href="#row17-tab2" role="tab" aria-controls="row17-tab2" aria-selected="false" style="text-transform:none">TREC 2020</a>
+  </li>
+</ul>
+<!-- Tabs navs -->
+
+<!-- Tabs content -->
+<div class="tab-content" id="row17-content">
+  <div class="tab-pane fade show active" id="row17-tab1" role="tabpanel" aria-labelledby="row17-tab1">
+Command to generate and evaluate run on TREC 2019 queries:
+
+  <blockquote class="mycode">
+<pre><code>bash src/rank_llm/scripts/run_qwen3_2cr.sh Qwen/Qwen3-Reranker-8B "dl19" \
+  --top_k_candidates=100 2 "run.msmarco-v1-passage.qwen3_reranker_8b.dl19.txt"
+</code></pre></blockquote>
+
+  <blockquote class="mycode">
+<pre><code></code></pre>
+  </blockquote>
+
+  </div>
+  <div class="tab-pane fade" id="row17-tab2" role="tabpanel" aria-labelledby="row17-tab2">
+    Command to generate and evaluate run on TREC 2020 queries:
+
+  <blockquote class="mycode">
+<pre><code>bash src/rank_llm/scripts/run_qwen3_2cr.sh Qwen/Qwen3-Reranker-8B "dl20" \
+  --top_k_candidates=100 2 "run.msmarco-v1-passage.qwen3_reranker_8b.dl20.txt"
+</code></pre></blockquote>
+
+  <blockquote class="mycode">
+<pre><code></code></pre>
+  </blockquote>
+
+  </div>
+  <div class="tab-pane fade" id="row17-tab3" role="tabpanel" aria-labelledby="row17-tab3">
+    Command to generate run on dev queries:
+
+  <blockquote class="mycode">
+
+  </div>
+</div>
+<!-- Tabs content -->
+
+</div></td>
+</tr>
 
     </tbody>
   </table>
@@ -1417,7 +1484,7 @@ Command to generate and evaluate run on TREC 2019 queries:
 <a href="https://arxiv.org/pdf/2505.19284">RankLLM: A Python Package for Reranking with LLMs</a>
 <i>Proceedings of the 48th International ACM SIGIR Conference on Research and Development in Information Retrieval (SIGIR 2025), May 2025.</i></p></li>
 <li><p>[4] Jimmy Lin, Sahel Sharifymoghaddam, Lingwei Gu, and Nour Jedidi.
-<a href="https://arxiv.org/pdf/2610.11922">Project Greenhouse: Progress Toward Fully Open and Sovereign Agentic Search</a>, 2026. Gaggle scores above are RankLLM reruns.</p></li>
+<a href="https://arxiv.org/pdf/2610.11922">Project Greenhouse: Progress Toward Fully Open and Sovereign Agentic Search</a>, 2026. Scores marked [4] are RankLLM reruns.</p></li>
 </ul>
 
 <div style="padding-top: 20px"/>
