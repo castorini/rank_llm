@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any
 
 from rank_llm.cli.adapters import make_data_artifact, serialize_data
@@ -10,7 +11,7 @@ from rank_llm.cli.operations import normalize_direct_rerank_input, run_mcp_reran
 from rank_llm.cli.responses import CommandResponse
 from rank_llm.cli.spec import EXIT_CODES
 from rank_llm.rerank import Reranker
-from rank_llm.rerank.reranker import LISTWISE_BATCH_SIZE, POINTWISE_BATCH_SIZE
+from rank_llm.rerank.reranker import LISTWISE_BATCH_SIZE, POINTWISE_BATCH_SIZE, TEMPLATES
 
 
 @dataclass
@@ -186,20 +187,30 @@ def _merge_config_with_payload(payload: dict[str, Any], *, config: ServerConfig)
 
 
 def _cache_key(config: ServerConfig) -> tuple[tuple[str, Any], ...]:
+    model = config.model_path.lower()
+    listwise_backend = (
+        config.use_openrouter
+        or config.use_litellm
+        or config.use_azure_openai
+        or (config.base_url and not config.pointwise_vllm)
+    )
+    if (
+        not listwise_backend
+        and not (config.base_url and config.pointwise_vllm)
+        and ("gaggle-reranker" in model or "qwen2.5-3b-rlhn-680k-reranker" in model)
+    ):
+        template_name = (
+            "gaggle_template.yaml" if "gaggle-reranker" in model else "rlhn_reranker_template.yaml"
+        )
+        template = config.prompt_template_path or TEMPLATES / template_name
+        return (
+            ("model_path", config.model_path),
+            ("batch_size", config.batch_size or POINTWISE_BATCH_SIZE),
+            ("prompt_template_path", str(Path(template).resolve())),
+        )
     batch_size = config.batch_size
     if batch_size is None:
-        model = config.model_path.lower()
-        listwise_backend = (
-            config.use_openrouter
-            or config.use_litellm
-            or config.use_azure_openai
-            or (config.base_url and not config.pointwise_vllm)
-        )
-        if not listwise_backend and (
-            (config.base_url and config.pointwise_vllm)
-            or "gaggle-reranker" in model
-            or "qwen2.5-3b-rlhn-680k-reranker" in model
-        ):
+        if config.base_url and config.pointwise_vllm:
             batch_size = POINTWISE_BATCH_SIZE
         elif not listwise_backend and "jina-reranker" in model:
             batch_size = 1

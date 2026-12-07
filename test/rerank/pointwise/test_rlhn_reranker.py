@@ -20,7 +20,17 @@ class TestRLHNReranker(unittest.TestCase):
         ) as factory:
             first = initialize_reranker(config)
             second = initialize_reranker(config, replace(config, batch_size=16))
+            third = initialize_reranker(config, replace(config, context_size=512))
+            fourth = initialize_reranker(
+                config,
+                replace(
+                    config,
+                    prompt_template_path="src/rank_llm/rerank/prompt_templates/rlhn_reranker_template.yaml",
+                ),
+            )
         self.assertIs(first, second)
+        self.assertIs(first, third)
+        self.assertIs(first, fourth)
         factory.assert_called_once()
 
     def test_rejects_custom_prompt_template(self):
