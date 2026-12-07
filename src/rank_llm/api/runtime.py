@@ -10,6 +10,7 @@ from rank_llm.cli.operations import normalize_direct_rerank_input, run_mcp_reran
 from rank_llm.cli.responses import CommandResponse
 from rank_llm.cli.spec import EXIT_CODES
 from rank_llm.rerank import Reranker
+from rank_llm.rerank.reranker import LISTWISE_BATCH_SIZE, POINTWISE_BATCH_SIZE
 
 
 @dataclass
@@ -185,7 +186,29 @@ def _merge_config_with_payload(payload: dict[str, Any], *, config: ServerConfig)
 
 
 def _cache_key(config: ServerConfig) -> tuple[tuple[str, Any], ...]:
-    return tuple((field_name, getattr(config, field_name)) for field_name in _RERANKER_CACHE_FIELDS)
+    batch_size = config.batch_size
+    if batch_size is None:
+        model = config.model_path.lower()
+        listwise_backend = (
+            config.use_openrouter
+            or config.use_litellm
+            or config.use_azure_openai
+            or (config.base_url and not config.pointwise_vllm)
+        )
+        if not listwise_backend and (
+            (config.base_url and config.pointwise_vllm)
+            or "gaggle-reranker" in model
+            or "qwen2.5-3b-rlhn-680k-reranker" in model
+        ):
+            batch_size = POINTWISE_BATCH_SIZE
+        elif not listwise_backend and "jina-reranker" in model:
+            batch_size = 1
+        else:
+            batch_size = LISTWISE_BATCH_SIZE
+    return tuple(
+        (field_name, batch_size if field_name == "batch_size" else getattr(config, field_name))
+        for field_name in _RERANKER_CACHE_FIELDS
+    )
 
 
 def initialize_reranker(

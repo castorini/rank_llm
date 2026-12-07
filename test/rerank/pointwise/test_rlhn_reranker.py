@@ -1,16 +1,28 @@
 import sys
 import unittest
+from dataclasses import replace
 from types import ModuleType, SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import torch
 
+from rank_llm.api.runtime import ServerConfig, initialize_reranker
 from rank_llm.data import Candidate, Query, Request
 from rank_llm.rerank.pointwise.rlhn_reranker import RLHNReranker
 from rank_llm.rerank.reranker import Reranker
 
 
 class TestRLHNReranker(unittest.TestCase):
+    def test_http_cache_reuses_default_batch_size(self):
+        config = ServerConfig(model_path="rlhn/Qwen2.5-3B-rlhn-680K-reranker", batch_size=None)
+        with patch.object(
+            Reranker, "create_model_coordinator", return_value=MagicMock()
+        ) as factory:
+            first = initialize_reranker(config)
+            second = initialize_reranker(config, replace(config, batch_size=16))
+        self.assertIs(first, second)
+        factory.assert_called_once()
+
     def test_rejects_custom_prompt_template(self):
         with self.assertRaisesRegex(ValueError, "fixed prompt template"):
             RLHNReranker(prompt_template_path="custom.yaml")
