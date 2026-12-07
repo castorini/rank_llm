@@ -24,7 +24,7 @@
       <tr><td>Gaggle Reranker 3B</td><td>0.8563</td><td>0.5176</td><td>0.5920</td><td>0.3800</td><td>0.7876</td><td>0.2345</td><td>0.4582</td><td>0.5466</td></tr>
     </tbody>
   </table>
-  <p>Run from the repository root. Each command writes a TREC run and prints nDCG@10.</p>
+  <p>Run from the repository root. The first command writes a TREC run; the second reports nDCG@10.</p>
   <details><summary>TREC-COVID</summary><pre>python src/rank_llm/scripts/run_rank_llm.py --model_path=castorini/gaggle-reranker-20261005 --dataset=covid --retrieval_method=bm25 --top_k_candidates=100 --batch_size=16 --output_trec_file=run.beir.gaggle.covid.txt</pre><pre>python -m pyserini.eval.trec_eval -c -m ndcg_cut.10 beir-v1.0.0-trec-covid-test run.beir.gaggle.covid.txt</pre></details>
   <details><summary>TREC-News</summary><pre>python src/rank_llm/scripts/run_rank_llm.py --model_path=castorini/gaggle-reranker-20261005 --dataset=news --retrieval_method=bm25 --top_k_candidates=100 --batch_size=16 --output_trec_file=run.beir.gaggle.news.txt</pre><pre>python -m pyserini.eval.trec_eval -c -m ndcg_cut.10 beir-v1.0.0-trec-news-test run.beir.gaggle.news.txt</pre></details>
   <details><summary>Robust04</summary><pre>python src/rank_llm/scripts/run_rank_llm.py --model_path=castorini/gaggle-reranker-20261005 --dataset=robust04 --retrieval_method=bm25 --top_k_candidates=100 --batch_size=16 --output_trec_file=run.beir.gaggle.robust04.txt</pre><pre>python -m pyserini.eval.trec_eval -c -m ndcg_cut.10 beir-v1.0.0-robust04-test run.beir.gaggle.robust04.txt</pre></details>
@@ -32,5 +32,13 @@
   <details><summary>SciFact</summary><pre>python src/rank_llm/scripts/run_rank_llm.py --model_path=castorini/gaggle-reranker-20261005 --dataset=scifact --retrieval_method=bm25 --top_k_candidates=100 --batch_size=16 --output_trec_file=run.beir.gaggle.scifact.txt</pre><pre>python -m pyserini.eval.trec_eval -c -m ndcg_cut.10 beir-v1.0.0-scifact-test run.beir.gaggle.scifact.txt</pre></details>
   <details><summary>SCIDOCS</summary><pre>python src/rank_llm/scripts/run_rank_llm.py --model_path=castorini/gaggle-reranker-20261005 --dataset=scidocs --retrieval_method=bm25 --top_k_candidates=100 --batch_size=16 --output_trec_file=run.beir.gaggle.scidocs.txt</pre><pre>python -m pyserini.eval.trec_eval -c -m ndcg_cut.10 beir-v1.0.0-scidocs-test run.beir.gaggle.scidocs.txt</pre></details>
   <details><summary>FiQA</summary><pre>python src/rank_llm/scripts/run_rank_llm.py --model_path=castorini/gaggle-reranker-20261005 --dataset=fiqa --retrieval_method=bm25 --top_k_candidates=100 --batch_size=16 --output_trec_file=run.beir.gaggle.fiqa.txt</pre><pre>python -m pyserini.eval.trec_eval -c -m ndcg_cut.10 beir-v1.0.0-fiqa-test run.beir.gaggle.fiqa.txt</pre></details>
+  <script>
+    document.querySelectorAll('pre').forEach(pre => {
+      const button = document.createElement('button');
+      button.textContent = 'Copy';
+      button.onclick = () => navigator.clipboard.writeText(pre.textContent);
+      pre.before(button);
+    });
+  </script>
 </body>
 </html>
