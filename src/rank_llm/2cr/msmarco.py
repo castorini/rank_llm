@@ -53,6 +53,10 @@ models = {
         "rankgpt",
         "rankgptapeer",
         "lrl",
+        "qwen3_reranker_4b",
+        "qwen3_reranker_8b",
+        "rlhn_qwen2_5_3b",
+        "gaggle_reranker_3b",
     ],
     # MS MARCO v2 passage
     "msmarco-v2-passage": [
@@ -246,7 +250,7 @@ def generate_report(args):
                     else find_msmarco_table_topic_set_key_v2(topic_key)
                 )
 
-                runfile = f'"rerank_results/SPLADE_P_P_ENSEMBLE_DISTIL/{name}_4096_100_rank_GPT_{short_topic_key}*.txt\\")'
+                runfile = f"run.{args.collection}.{name}.{short_topic_key}.txt"
                 cmd = Template(condition["command"]).substitute(
                     topics=topic_key,
                     output=runfile,

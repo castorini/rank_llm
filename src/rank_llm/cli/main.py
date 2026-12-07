@@ -126,7 +126,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=RetrievalMethod,
         choices=list(RetrievalMethod),
     )
-    rerank_parser.add_argument("--batch-size", dest="batch_size", type=int, default=32)
+    rerank_parser.add_argument("--batch-size", dest="batch_size", type=int)
     rerank_parser.add_argument("--top-k-candidates", dest="top_k_candidates", type=int, default=100)
     rerank_parser.add_argument("--top-k-rerank", dest="top_k_rerank", type=int, default=-1)
     rerank_parser.add_argument("--max-queries", dest="max_queries", type=int, default=-1)
@@ -277,7 +277,7 @@ def build_parser() -> argparse.ArgumentParser:
     serve_http_parser.add_argument("--host", default="0.0.0.0")
     serve_http_parser.add_argument("--port", type=int, default=8082)
     serve_http_parser.add_argument("--model-path", required=True, dest="model_path")
-    serve_http_parser.add_argument("--batch-size", dest="batch_size", type=int, default=32)
+    serve_http_parser.add_argument("--batch-size", dest="batch_size", type=int)
     serve_http_parser.add_argument(
         "--top-k-rerank",
         dest="top_k_rerank",
