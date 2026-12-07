@@ -215,3 +215,21 @@ conditions:
         eval_key: dl23-passage
         scores:
           - nDCG@10: 0.4599
+  - name: gaggle_reranker_3b
+    display: "Gaggle Reranker 3B"
+    display-html: "Gaggle Reranker 3B"
+    display-row: "[2]"
+    command: python src/rank_llm/scripts/run_rank_llm.py --model_path=castorini/gaggle-reranker-20261005 --top_k_candidates=100 --dataset=$topics --retrieval_method=bm25 --batch_size=16 --output_trec_file="$output"
+    topics:
+      - topic_key: dl21
+        eval_key: dl21-passage
+        scores:
+          - nDCG@10: 0.714
+      - topic_key: dl22
+        eval_key: dl22-passage
+        scores:
+          - nDCG@10: 0.533
+      - topic_key: dl23
+        eval_key: dl23-passage
+        scores:
+          - nDCG@10: 0.480

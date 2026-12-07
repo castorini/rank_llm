@@ -191,6 +191,8 @@ $rows
 <li><p>[3] Sahel Sharifymoghaddam, Ronak Pradeep, Andre Slavescu, Ryan Nguyen, Andrew Xu, Zijian Chen, Yilin Zhang, Yidi Chen, Jasper Xian, and Jimmy Lin.
 <a href="https://arxiv.org/pdf/2505.19284">RankLLM: A Python Package for Reranking with LLMs</a>
 <i>Proceedings of the 48th International ACM SIGIR Conference on Research and Development in Information Retrieval (SIGIR 2025), May 2025.</i></p></li>
+<li><p>[4] Jimmy Lin, Sahel Sharifymoghaddam, Lingwei Gu, and Nour Jedidi.
+<a href="https://arxiv.org/pdf/2610.11922">Project Greenhouse: Progress Toward Fully Open and Sovereign Agentic Search</a>, 2026. Gaggle scores above are RankLLM reruns.</p></li>
 </ul>
 
 <div style="padding-top: 20px"/>
