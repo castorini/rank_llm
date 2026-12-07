@@ -188,17 +188,12 @@ def _merge_config_with_payload(payload: dict[str, Any], *, config: ServerConfig)
 
 def _cache_key(config: ServerConfig) -> tuple[tuple[str, Any], ...]:
     model = config.model_path.lower()
-    listwise_backend = (
-        config.use_openrouter
-        or config.use_litellm
-        or config.use_azure_openai
-        or (config.base_url and not config.pointwise_vllm)
+    provider_backend = config.use_openrouter or config.use_litellm
+    pointwise_vllm = bool(config.base_url and config.pointwise_vllm and not provider_backend)
+    local_model = not (
+        provider_backend or config.use_azure_openai or config.base_url or "gpt" in config.model_path
     )
-    if (
-        not listwise_backend
-        and not (config.base_url and config.pointwise_vllm)
-        and ("gaggle-reranker" in model or "qwen2.5-3b-rlhn-680k-reranker" in model)
-    ):
+    if local_model and ("gaggle-reranker" in model or "qwen2.5-3b-rlhn-680k-reranker" in model):
         template_name = (
             "gaggle_template.yaml" if "gaggle-reranker" in model else "rlhn_reranker_template.yaml"
         )
@@ -210,9 +205,9 @@ def _cache_key(config: ServerConfig) -> tuple[tuple[str, Any], ...]:
         )
     batch_size = config.batch_size
     if batch_size is None:
-        if config.base_url and config.pointwise_vllm:
+        if pointwise_vllm:
             batch_size = POINTWISE_BATCH_SIZE
-        elif not listwise_backend and "jina-reranker" in model:
+        elif local_model and "jina-reranker" in model:
             batch_size = 1
         else:
             batch_size = LISTWISE_BATCH_SIZE

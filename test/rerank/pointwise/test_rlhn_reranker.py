@@ -13,7 +13,7 @@ from rank_llm.rerank.reranker import Reranker
 
 
 class TestRLHNReranker(unittest.TestCase):
-    def test_http_cache_reuses_default_batch_size(self):
+    def test_http_cache_reuses_effective_settings(self):
         config = ServerConfig(model_path="rlhn/Qwen2.5-3B-rlhn-680K-reranker", batch_size=None)
         with patch.object(
             Reranker, "create_model_coordinator", return_value=MagicMock()
@@ -31,6 +31,21 @@ class TestRLHNReranker(unittest.TestCase):
         self.assertIs(first, second)
         self.assertIs(first, third)
         self.assertIs(first, fourth)
+        factory.assert_called_once()
+
+        provider = ServerConfig(
+            model_path="Qwen/Qwen3-Reranker-4B",
+            batch_size=None,
+            base_url="http://localhost:8000/v1",
+            pointwise_vllm=True,
+            use_openrouter=True,
+        )
+        with patch.object(
+            Reranker, "create_model_coordinator", return_value=MagicMock()
+        ) as factory:
+            first = initialize_reranker(provider)
+            second = initialize_reranker(provider, replace(provider, batch_size=32))
+        self.assertIs(first, second)
         factory.assert_called_once()
 
     def test_rejects_custom_prompt_template(self):
