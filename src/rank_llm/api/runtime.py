@@ -17,7 +17,7 @@ class ServerConfig:
     host: str = "0.0.0.0"
     port: int = 8082
     model_path: str = ""
-    batch_size: int = 32
+    batch_size: int | None = None
     top_k_rerank: int = -1
     context_size: int = 4096
     num_gpus: int = 1
