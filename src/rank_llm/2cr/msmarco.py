@@ -232,7 +232,6 @@ def generate_report(args):
     eval_commands = defaultdict(lambda: defaultdict(lambda: ""))
     table_keys = {}
     row_ids = {}
-    score_precision = {}
 
     with open(yaml_file) as f:
         yaml_data = yaml.safe_load(f)
@@ -240,7 +239,6 @@ def generate_report(args):
             name = condition["name"]
             table_keys[name] = condition["display-html"]
             row_ids[name] = condition.get("display-row", "")
-            score_precision[name] = condition.get("score-precision", 4)
 
             for topic_set in condition["topics"]:
                 topic_key = topic_set["topic_key"]
@@ -332,17 +330,17 @@ def generate_report(args):
                         else "-"
                     ),
                     "s4": (
-                        f"{table[name]['dl21'].get('nDCG@10', 0):.{score_precision[name]}f}"
+                        f"{table[name]['dl21'].get('nDCG@10', 0):.4f}"
                         if "dl21" in table[name]
                         else "-"
                     ),
                     "s5": (
-                        f"{table[name]['dl22'].get('nDCG@10', 0):.{score_precision[name]}f}"
+                        f"{table[name]['dl22'].get('nDCG@10', 0):.4f}"
                         if "dl22" in table[name]
                         else "-"
                     ),
                     "s6": (
-                        f"{table[name]['dl23'].get('nDCG@10', 0):.{score_precision[name]}f}"
+                        f"{table[name]['dl23'].get('nDCG@10', 0):.4f}"
                         if "dl23" in table[name]
                         else "-"
                     ),
@@ -432,12 +430,7 @@ def run_conditions(args):
                                     runfile,
                                 )
                             )
-                            precision = condition.get("score-precision")
-                            if math.isclose(score, float(expected[metric])) or (
-                                precision is not None
-                                and round(score, precision)
-                                == round(float(expected[metric]), precision)
-                            ):
+                            if math.isclose(score, float(expected[metric])):
                                 result_str = ok_str
                             # Flaky test on Jimmy's Mac Studio
                             elif (
@@ -548,9 +541,7 @@ def run_conditions(args):
                             ):
                                 result_str = okish_str
                             else:
-                                result_str = (
-                                    fail_str + f" expected {expected[metric]:.{precision or 4}f}"
-                                )
+                                result_str = fail_str + f" expected {expected[metric]:.4f}"
                             print(f"    {metric:7}: {score:.4f} {result_str}")
                             table[name][short_topic_key][metric] = score
                         else:
