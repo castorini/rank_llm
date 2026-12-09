@@ -15,13 +15,14 @@
 </head>
 <body>
   <h1>BEIR</h1>
-  <p>BM25 top-100 reranking, nDCG@10. Scores are from RankLLM runs on an A100-40GB GPU. The <a href="https://arxiv.org/pdf/2610.11922">Greenhouse paper</a> reports the reference results.</p>
+  <p>BM25 top-100 reranking, nDCG@10. Scores are from RankLLM runs on Chimera's RTX 4090 and a Modal A100-40GB. The <a href="https://arxiv.org/pdf/2610.11922">Greenhouse paper</a> reports the reference results.</p>
   <table>
     <thead>
-      <tr><th>Model</th><th>TREC-COVID</th><th>TREC-News</th><th>Robust04</th><th>NFCorpus</th><th>SciFact</th><th>SCIDOCS</th><th>FiQA</th><th>Mean</th></tr>
+      <tr><th>Model</th><th>GPU</th><th>TREC-COVID</th><th>TREC-News</th><th>Robust04</th><th>NFCorpus</th><th>SciFact</th><th>SCIDOCS</th><th>FiQA</th><th>Mean</th></tr>
     </thead>
     <tbody>
-      <tr><td>Gaggle Reranker 3B</td><td>0.8563</td><td>0.5176</td><td>0.5920</td><td>0.3800</td><td>0.7876</td><td>0.2345</td><td>0.4582</td><td>0.5466</td></tr>
+      <tr><td>Gaggle Reranker 3B</td><td>RTX 4090</td><td>0.8611</td><td>0.5174</td><td>0.5922</td><td>0.3796</td><td>0.7891</td><td>0.2349</td><td>0.4555</td><td>0.5471</td></tr>
+      <tr><td>Gaggle Reranker 3B</td><td>A100-40GB</td><td>0.8563</td><td>0.5176</td><td>0.5920</td><td>0.3800</td><td>0.7876</td><td>0.2345</td><td>0.4582</td><td>0.5466</td></tr>
     </tbody>
   </table>
   <p>Run from the repository root. The first command writes a TREC run; the second reports nDCG@10.</p>

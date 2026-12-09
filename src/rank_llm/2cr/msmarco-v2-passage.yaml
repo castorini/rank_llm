@@ -228,8 +228,8 @@ conditions:
       - topic_key: dl22
         eval_key: dl22-passage
         scores:
-          - nDCG@10: 0.5323
+          - nDCG@10: 0.5324
       - topic_key: dl23
         eval_key: dl23-passage
         scores:
-          - nDCG@10: 0.4808
+          - nDCG@10: 0.4809
