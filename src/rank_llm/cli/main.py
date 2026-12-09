@@ -108,76 +108,95 @@ def build_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
     rerank_parser = subparsers.add_parser("rerank", help="Run RankLLM reranking.")
-    rerank_parser.add_argument("--model-path", required=True, dest="model_path")
-    rerank_parser.add_argument("--query", default="")
-    rerank_parser.add_argument("--dataset")
-    rerank_parser.add_argument("--requests-file", dest="requests_file")
-    rerank_parser.add_argument("--input-json", dest="input_json")
-    rerank_parser.add_argument("--stdin", action="store_true")
-    rerank_parser.add_argument("--dry-run", dest="dry_run", action="store_true")
-    rerank_parser.add_argument(
+    # Help sections only: parsing, defaults and the order of arguments are unchanged.
+    rerank_input = rerank_parser.add_argument_group(
+        "input and range", "Where queries and candidates come from, and how many are reranked."
+    )
+    rerank_model = rerank_parser.add_argument_group(
+        "model", "Which model is called, through which provider, and how."
+    )
+    rerank_prompt = rerank_parser.add_argument_group(
+        "prompt", "The prompt template and the text that goes into it."
+    )
+    rerank_sliding = rerank_parser.add_argument_group(
+        "sliding window", "Window size, stride and passes of listwise reranking."
+    )
+    rerank_output = rerank_parser.add_argument_group(
+        "output", "Where results and per-call records are written."
+    )
+    rerank_run = rerank_parser.add_argument_group(
+        "run control", "Check inputs or prompts without calling the model."
+    )
+    rerank_model.add_argument("--model-path", required=True, dest="model_path")
+    rerank_input.add_argument("--query", default="")
+    rerank_input.add_argument("--dataset")
+    rerank_input.add_argument("--requests-file", dest="requests_file")
+    rerank_input.add_argument("--input-json", dest="input_json")
+    rerank_input.add_argument("--stdin", action="store_true")
+    rerank_run.add_argument("--dry-run", dest="dry_run", action="store_true")
+    rerank_run.add_argument(
         "--validate-only",
         dest="validate_only",
         action="store_true",
     )
-    rerank_parser.add_argument(
+    rerank_input.add_argument(
         "--retrieval-method",
         dest="retrieval_method",
         type=RetrievalMethod,
         choices=list(RetrievalMethod),
     )
-    rerank_parser.add_argument("--batch-size", dest="batch_size", type=int, default=32)
-    rerank_parser.add_argument("--top-k-candidates", dest="top_k_candidates", type=int, default=100)
-    rerank_parser.add_argument("--top-k-rerank", dest="top_k_rerank", type=int, default=-1)
-    rerank_parser.add_argument("--max-queries", dest="max_queries", type=int, default=-1)
-    rerank_parser.add_argument("--context-size", dest="context_size", type=int, default=4096)
-    rerank_parser.add_argument("--num-gpus", dest="num_gpus", type=int, default=1)
-    rerank_parser.add_argument("--prompt-template-path", dest="prompt_template_path", default="")
-    rerank_parser.add_argument(
+    rerank_model.add_argument("--batch-size", dest="batch_size", type=int, default=32)
+    rerank_input.add_argument("--top-k-candidates", dest="top_k_candidates", type=int, default=100)
+    rerank_input.add_argument("--top-k-rerank", dest="top_k_rerank", type=int, default=-1)
+    rerank_input.add_argument("--max-queries", dest="max_queries", type=int, default=-1)
+    rerank_model.add_argument("--context-size", dest="context_size", type=int, default=4096)
+    rerank_model.add_argument("--num-gpus", dest="num_gpus", type=int, default=1)
+    rerank_prompt.add_argument("--prompt-template-path", dest="prompt_template_path", default="")
+    rerank_prompt.add_argument(
         "--num-few-shot-examples", dest="num_few_shot_examples", type=int, default=0
     )
-    rerank_parser.add_argument("--few-shot-file", dest="few_shot_file", default="")
-    rerank_parser.add_argument("--qrels-file", dest="qrels_file", default="")
-    rerank_parser.add_argument("--output-jsonl-file", dest="output_jsonl_file", default="")
-    rerank_parser.add_argument("--output-trec-file", dest="output_trec_file", default="")
-    rerank_parser.add_argument(
+    rerank_prompt.add_argument("--few-shot-file", dest="few_shot_file", default="")
+    rerank_input.add_argument("--qrels-file", dest="qrels_file", default="")
+    rerank_output.add_argument("--output-jsonl-file", dest="output_jsonl_file", default="")
+    rerank_output.add_argument("--output-trec-file", dest="output_trec_file", default="")
+    rerank_output.add_argument(
         "--invocations-history-file", dest="invocations_history_file", default=""
     )
-    rerank_parser.add_argument(
+    rerank_input.add_argument(
         "--shuffle-candidates", dest="shuffle_candidates", action="store_true"
     )
-    rerank_parser.add_argument(
+    rerank_output.add_argument(
         "--print-prompts-responses", dest="print_prompts_responses", action="store_true"
     )
-    rerank_parser.add_argument("--use-azure-openai", dest="use_azure_openai", action="store_true")
-    rerank_parser.add_argument("--use-openrouter", dest="use_openrouter", action="store_true")
-    rerank_parser.add_argument("--use-litellm", dest="use_litellm", action="store_true")
-    rerank_parser.add_argument("--base-url", dest="base_url", default="")
-    rerank_parser.add_argument("--variable-passages", dest="variable_passages", action="store_true")
-    rerank_parser.add_argument("--num-passes", dest="num_passes", type=int, default=1)
-    rerank_parser.add_argument("--window-size", dest="window_size", type=int, default=20)
-    rerank_parser.add_argument("--stride", dest="stride", type=int, default=10)
-    rerank_parser.add_argument(
+    rerank_model.add_argument("--use-azure-openai", dest="use_azure_openai", action="store_true")
+    rerank_model.add_argument("--use-openrouter", dest="use_openrouter", action="store_true")
+    rerank_model.add_argument("--use-litellm", dest="use_litellm", action="store_true")
+    rerank_model.add_argument("--base-url", dest="base_url", default="")
+    rerank_prompt.add_argument("--variable-passages", dest="variable_passages", action="store_true")
+    rerank_sliding.add_argument("--num-passes", dest="num_passes", type=int, default=1)
+    rerank_sliding.add_argument("--window-size", dest="window_size", type=int, default=20)
+    rerank_sliding.add_argument("--stride", dest="stride", type=int, default=10)
+    rerank_prompt.add_argument(
         "--system-message",
         dest="system_message",
         default="You are RankLLM, an intelligent assistant that can rank passages based on their relevancy to the query.",
     )
-    rerank_parser.add_argument(
+    rerank_output.add_argument(
         "--populate-invocations-history",
         dest="populate_invocations_history",
         action="store_true",
     )
-    rerank_parser.add_argument("--is-thinking", dest="is_thinking", action="store_true")
-    rerank_parser.add_argument(
+    rerank_model.add_argument("--is-thinking", dest="is_thinking", action="store_true")
+    rerank_model.add_argument(
         "--reasoning-token-budget",
         dest="reasoning_token_budget",
         type=int,
         default=10000,
     )
-    rerank_parser.add_argument("--use-logits", dest="use_logits", action="store_true")
-    rerank_parser.add_argument("--use-alpha", dest="use_alpha", action="store_true")
-    rerank_parser.add_argument("--pointwise-vllm", dest="pointwise_vllm", action="store_true")
-    rerank_parser.add_argument(
+    rerank_model.add_argument("--use-logits", dest="use_logits", action="store_true")
+    rerank_model.add_argument("--use-alpha", dest="use_alpha", action="store_true")
+    rerank_model.add_argument("--pointwise-vllm", dest="pointwise_vllm", action="store_true")
+    rerank_model.add_argument(
         "--listwise-vllm-with-openai-sdk",
         dest="listwise_vllm_with_openai_sdk",
         action="store_true",
@@ -186,13 +205,13 @@ def build_parser() -> argparse.ArgumentParser:
             "(OpenAI-compatible remote vLLM via the OpenAI SDK) instead of SafeOpenai."
         ),
     )
-    rerank_parser.add_argument(
+    rerank_model.add_argument(
         "--reasoning-effort",
         dest="reasoning_effort",
         choices=("none", "minimal", "low", "medium", "high", "xhigh"),
         default=None,
     )
-    rerank_parser.add_argument(
+    rerank_prompt.add_argument(
         "--max-passage-words",
         dest="max_passage_words",
         type=int,
