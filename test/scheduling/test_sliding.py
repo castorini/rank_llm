@@ -1,19 +1,20 @@
-"""SlidingWindowScheduler: the window logic ListwiseRankLLM used to write out
-four times (sync loop, async loop, window counter, cost estimate).
+"""SlidingWindowScheduler: the same windows as ListwiseRankLLM's loops.
 
-The `reference_*` functions below are the stepping code those loops had before
-it moved into rank_llm.scheduling, copied as they were. The new plan must give
-the same windows, counts and final selection for every shape tried.
+ListwiseRankLLM steps through windows in four places (sync loop, async loop,
+window counter, cost estimate). The `reference_*` functions below are copies of
+that stepping code. The new plan must give the same windows, counts and final
+selection for every shape tried.
 """
 
 import random
 import unittest
 
+from rank_llm.rerank.listwise.listwise_rankllm import ListwiseRankLLM
 from rank_llm.scheduling import SlidingWindowScheduler, Window
 
 
 def reference_count_windows(num_candidates, rank_start, rank_end, window_size, stride):
-    """ListwiseRankLLM._count_windows before the move."""
+    """ListwiseRankLLM._count_windows, copied."""
     end_pos = min(rank_end, num_candidates)
     start_pos = max(end_pos - window_size, rank_start)
     count = 0
@@ -125,6 +126,10 @@ class TestFullRankingWindows(unittest.TestCase):
                 count, reference_count_windows(n, rank_start, rank_end, window_size, stride)
             )
             self.assertEqual(count, len(windows))
+            # and the live counter, while ListwiseRankLLM keeps its own copy
+            self.assertEqual(
+                count, ListwiseRankLLM._count_windows(n, rank_start, rank_end, window_size, stride)
+            )
             self.assertIsNone(keep)
             cases += 1
         self.assertGreater(cases, 20000)

@@ -1,8 +1,9 @@
 """Sliding windows, from the bottom of the reranked range to the top.
 
-This is the window logic that used to be written out in ``ListwiseRankLLM``'s
-sync loop, its async loop, its window counter and its cost estimate; all four
-now use this one plan.
+The windows are the ones ``ListwiseRankLLM`` steps through today, in its sync
+loop, async loop, window counter and cost estimate (test/scheduling checks this
+against copies of that code); ``ListwiseRankLLM`` itself still uses its own
+loops until it is moved onto this scheduler in a separate change.
 
 Full rankings: the first window holds the last ``window_size`` candidates of the
 range; each next window moves up by ``stride``; the window that reaches
