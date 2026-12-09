@@ -45,6 +45,8 @@ jobs:
             needs-java: true
           - test-suite: rerank
             install-target: ".[cloud,vllm]"
+          - test-suite: scheduling
+            install-target: .
     env:
       TMPDIR: /mnt/tmp
     steps:
