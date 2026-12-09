@@ -42,7 +42,8 @@ class SchedulePlan(ABC):
     @abstractmethod
     def complete(self, window: Window, num_selected: int | None = None) -> None:
         """Record that ``window`` ran. ``num_selected`` is how many of its
-        candidates a selector template kept (``None`` for full rankings)."""
+        candidates a selector template kept, from 0 to ``len(window)``
+        (``None`` for full rankings)."""
 
     @property
     @abstractmethod

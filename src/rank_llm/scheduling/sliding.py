@@ -64,8 +64,12 @@ def next_selection_window(
     return Window(start, end) if end > start else None
 
 
-class SlidingWindowPlan(SchedulePlan):
-    """One query's sliding windows; one window is out at a time."""
+class _SlidingWindowPlan(SchedulePlan):
+    """One query's sliding windows; one window is out at a time.
+
+    Built only by ``SlidingWindowScheduler.plan``, which checks the window size
+    and stride.
+    """
 
     def __init__(
         self,
@@ -94,8 +98,14 @@ class SlidingWindowPlan(SchedulePlan):
         # Validate before changing any state, so a rejected call can be retried.
         if window != self._out:
             raise ValueError(f"{window} is not the window that is out ({self._out})")
-        if self._selects_subset and num_selected is None:
-            raise ValueError("a selector's window needs num_selected")
+        if self._selects_subset:
+            if num_selected is None:
+                raise ValueError("a selector's window needs num_selected")
+            if not 0 <= num_selected <= len(window):
+                raise ValueError(
+                    f"num_selected must be between 0 and the window's {len(window)} "
+                    f"candidates (got {num_selected})"
+                )
         self._out = None
         if self._selects_subset:
             if window.start == self._rank_start:
@@ -148,8 +158,8 @@ class SlidingWindowScheduler(Scheduler):
         *,
         selects_subset: bool = False,
         max_window_size: int | None = None,
-    ) -> SlidingWindowPlan:
-        return SlidingWindowPlan(
+    ) -> SchedulePlan:
+        return _SlidingWindowPlan(
             num_candidates,
             rank_start,
             rank_end,

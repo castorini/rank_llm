@@ -236,11 +236,22 @@ class TestPlanContract(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan.complete(window)
 
+    def test_selection_must_fit_the_window(self):
+        # 0 and len(window) are allowed (the selector tests above use both).
+        for start, end, num_selected in ((80, 100, -1), (80, 100, 21), (0, 15, 16)):
+            plan = SlidingWindowScheduler(20, 10).plan(end, start, end, selects_subset=True)
+            (window,) = plan.ready()
+            self.assertEqual(window, Window(start, end))
+            with self.assertRaises(ValueError):
+                plan.complete(window, num_selected)
+
     def test_rejected_completion_changes_nothing(self):
         # A rejected call keeps the window out and the rest of the schedule; a
         # corrected retry then continues as if the bad call never happened.
         for selects_subset, bad, good in (
             (True, dict(), dict(num_selected=6)),
+            (True, dict(num_selected=-1), dict(num_selected=6)),
+            (True, dict(num_selected=21), dict(num_selected=6)),
             (False, dict(window=Window(0, 20)), dict()),
         ):
             plan = SlidingWindowScheduler(20, 10).plan(100, 0, 100, selects_subset=selects_subset)
