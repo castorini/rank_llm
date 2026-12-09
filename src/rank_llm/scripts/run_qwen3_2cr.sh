@@ -6,6 +6,7 @@ topics=$2
 top_k_flag=$3
 batch_size=$4
 output=$5
+mkdir -p "$(dirname "$output")"
 temp_output=$(mktemp "$(dirname "$output")/.qwen3-run.XXXXXX")
 port=$(python -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
 log_file=$(mktemp)
