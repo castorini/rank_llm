@@ -236,6 +236,22 @@ class TestPlanContract(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan.complete(window)
 
+    def test_rejected_completion_changes_nothing(self):
+        # A rejected call keeps the window out and the rest of the schedule; a
+        # corrected retry then continues as if the bad call never happened.
+        for selects_subset, bad, good in (
+            (True, dict(), dict(num_selected=6)),
+            (False, dict(window=Window(0, 20)), dict()),
+        ):
+            plan = SlidingWindowScheduler(20, 10).plan(100, 0, 100, selects_subset=selects_subset)
+            (window,) = plan.ready()
+            with self.assertRaises(ValueError):
+                plan.complete(bad.pop("window", window), **bad)
+            self.assertFalse(plan.done)
+            self.assertEqual(plan.ready(), [])
+            plan.complete(window, **good)
+            self.assertEqual(plan.ready(), [Window(66, 86) if selects_subset else Window(70, 90)])
+
     def test_empty_range_is_done_at_once(self):
         for n, rank_start in ((0, 0), (5, 5), (5, 9)):
             plan = SlidingWindowScheduler(20, 10).plan(n, rank_start, 100)

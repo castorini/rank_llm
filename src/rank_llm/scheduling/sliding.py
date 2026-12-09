@@ -91,12 +91,13 @@ class SlidingWindowPlan(SchedulePlan):
         return [self._out]
 
     def complete(self, window: Window, num_selected: int | None = None) -> None:
+        # Validate before changing any state, so a rejected call can be retried.
         if window != self._out:
             raise ValueError(f"{window} is not the window that is out ({self._out})")
+        if self._selects_subset and num_selected is None:
+            raise ValueError("a selector's window needs num_selected")
         self._out = None
         if self._selects_subset:
-            if num_selected is None:
-                raise ValueError("a selector's window needs num_selected")
             if window.start == self._rank_start:
                 self._keep = num_selected
             self._next = next_selection_window(
