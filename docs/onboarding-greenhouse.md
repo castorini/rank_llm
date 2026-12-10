@@ -114,12 +114,12 @@ for dataset in ("dl19", "covid"):
 PY
 ```
 
-The reproduced scores agree with the [reported Greenhouse results](https://github.com/castorini/rank_llm/pull/463#issuecomment-6274605647):
+The reproduced scores should agree with the [reported Greenhouse results](https://github.com/castorini/rank_llm/pull/463#issuecomment-6274605647):
 
-| Collection | Queries | Reproduced nDCG@10 | Reported nDCG@10 |
-|---|---:|---:|---:|
-| DL19 | 43 | 0.7552 | 0.757 |
-| TREC-COVID | 50 | 0.8563 | 0.859 |
+| Collection | Queries | Reported nDCG@10 |
+|---|---:|---:|
+| DL19 | 43 | 0.757 |
+| TREC-COVID | 50 | 0.859 |
 
 ## Adding to the Reproduction Log
 
