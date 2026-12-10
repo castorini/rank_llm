@@ -121,7 +121,40 @@ The reproduced scores agree with the [reported Greenhouse results](https://githu
 | DL19 | 43 | 0.7552 | 0.757 |
 | TREC-COVID | 50 | 0.8563 | 0.859 |
 
+## Adding to the Reproduction Log
+
+Record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
+
+Add your `ndcg_cut_10` scores for DL19 and TREC-COVID to the tables below (under "Observed Scores").
+For each score, if it is present in the table, increase its frequency by 1.
+If your score is not already present, add a new row (in descending order of score) to the corresponding table with frequency 1.
+
+Then add a log entry:
+
++ Follow the same format as the existing entries:
+  Use the commit you checked out for this lesson, which must be on RankLLM's `main` branch.
+  Link to `castorini/rank_llm`, using the full commit hash in the URL and its first seven hexadecimal characters as the link text.
++ Provide details about your setup in the description of your pull request (e.g., Colab or Modal, operating system, environment and configuration, etc.).
++ Provide some indication of success (e.g., everything worked) or document issues you encountered. Report your scores.
++ Confirm that your new entry is chronologically sorted in ascending order by reproduction date (oldest first).
++ Include additional edits in the pull request if you think this lesson can be improved (e.g., you caught a typo).
++ Make sure that your diffs are clean.
+  Unless you have explicitly modified the lesson (per above), your diff for each page should contain only your new log entry and modifications to the observed score table, nothing else.
+
+Do _not_ send a separate pull request for each lesson in the onboarding path; instead, send a single pull request for all edits.
+If you have any questions, look at previous pull requests for examples.
+
 ## Reproduction Log[*](https://github.com/castorini/pyserini/blob/master/docs/reproducibility.md)
+
+### Observed Scores
+
+| Gaggle DL19 | Frequency |
+|-------------|-----------|
+| 0.7552      | 2         |
+
+| Gaggle TREC-COVID | Frequency |
+|-------------------|-----------|
+| 0.8563            | 2         |
 
 ### Entries
 
