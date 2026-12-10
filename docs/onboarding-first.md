@@ -103,7 +103,7 @@ At that rate, five minutes is about $0.20.
 
 ## Adding to the Reproduction Log
 
-Record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
+Before moving on to [the Greenhouse lesson](onboarding-greenhouse.md), record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
 
 Add your `ndcg_cut_10` scores for DL19 and DL20 to the tables below (under "Observed Scores").
 For each score, if it is present in the table, increase its frequency by 1.
