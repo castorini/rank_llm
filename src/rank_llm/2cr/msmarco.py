@@ -71,6 +71,7 @@ models = {
         "rankgptapeer",
         "lrl",
         "gaggle_reranker_3b",
+        "qwen3_reranker_4b",
     ],
     #  ,
     # # MS MARCO v1 doc
