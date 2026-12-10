@@ -11,7 +11,6 @@ You'll score a small set of passages, explore the pretrained backbones, and repr
 
 The [previous lesson](onboarding-first.md) introduced FirstMistral and first-token listwise reranking.
 Here, we return to pointwise reranking with a model whose backbone was pretrained from scratch by our group.
-This is the fourth lesson in the RankLLM sequence: [monoT5](onboarding-monot5.md) → [RankZephyr](onboarding-rz.md) → [FirstMistral](onboarding-first.md) → Greenhouse.
 The entire sequence of lessons can be found in the [Castorini onboarding guide](https://github.com/castorini/onboarding/).
 
 The experiments below use a Modal A100 GPU.
@@ -222,8 +221,8 @@ Add an entry to the log below after completing the experiments.
 Use the date of your reproduction and the commit you checked out from RankLLM's `main` branch.
 Link the commit to `castorini/rank_llm`, with the full hash in the URL and its first seven characters as the link text, as in the [previous lesson](onboarding-first.md#adding-to-the-reproduction-log).
 
-In your pull request description, report your DL19 and TREC-COVID nDCG@10 scores, whether the small reranker and backbone examples matched, and your environment and GPU details.
-Describe any problems you encountered.
+Provide details about your setup in the description of your pull request (e.g., Colab or Modal, operating system, environment and configuration, etc.).
+Provide some indication of success (e.g., everything worked) or document issues you encountered. Report your scores.
 Keep entries in chronological order, oldest first, and include this edit in the same reproduction pull request as the other onboarding lessons.
 The reference tables above remain unchanged; record your own observations in your pull request.
 
