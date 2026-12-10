@@ -234,8 +234,8 @@ conditions:
       - topic_key: dl19
         eval_key: dl19-passage
         scores:
-          - nDCG@10: 0.7338
+          - nDCG@10: 0.7324
       - topic_key: dl20
         eval_key: dl20-passage
         scores:
-          - nDCG@10: 0.6657
+          - nDCG@10: 0.6680
