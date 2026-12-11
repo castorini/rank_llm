@@ -1,0 +1,6 @@
+method: pointwise
+message_roles: reranker
+instruction: Given a web search query, retrieve relevant passages that answer the query
+output_tokens:
+  positive: ["yes"]
+  negative: ["no"]
