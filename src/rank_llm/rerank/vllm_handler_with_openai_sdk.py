@@ -82,6 +82,37 @@ def single_token_ids(tokenizer: Any, spellings: Sequence[str]) -> tuple[list[int
     return ids, skipped
 
 
+def chat_template_omits_bos(tokenizer: Any) -> bool:
+    """Whether the server must be asked to add the BOS token to chat prompts.
+
+    vLLM's chat endpoint tokenizes the rendered chat template without special
+    tokens, on the assumption that the template writes BOS itself. Some
+    templates never do (RankZephyr's, for one), so their server prompts lose the
+    BOS that the in-process path gets from tokenizing the same text with special
+    tokens. True when the tokenizer's special tokens add exactly a leading BOS
+    and the template does not write the BOS token anywhere.
+    """
+    bos_token = getattr(tokenizer, "bos_token", None)
+    bos_id = getattr(tokenizer, "bos_token_id", None)
+    if not isinstance(bos_token, str) or not bos_token or not isinstance(bos_id, int):
+        return False
+    try:
+        with_special = tokenizer.encode("a")
+        without_special = tokenizer.encode("a", add_special_tokens=False)
+        rendered = tokenizer.apply_chat_template(
+            [{"role": "user", "content": "a"}],
+            tokenize=False,
+            add_generation_prompt=True,
+        )
+    except Exception:
+        return False
+    if not isinstance(with_special, list) or not isinstance(rendered, str):
+        return False
+    if with_special != [bos_id, *without_special]:
+        return False
+    return bos_token not in rendered
+
+
 @dataclass(frozen=True)
 class PointwiseAnswerTokens:
     """The tokens a pointwise judge may answer with, split into positive and negative.
@@ -210,6 +241,13 @@ class VllmHandlerWithOpenAISDK:
 
         self._model = model
         self._tokenizer = AutoTokenizer.from_pretrained(model, trust_remote_code=True)
+        self._add_bos = chat_template_omits_bos(self._tokenizer)
+        if self._add_bos:
+            logger.info(
+                "The chat template of %s does not write the BOS token; asking the "
+                "server to add it (add_special_tokens=True).",
+                model,
+            )
 
     def get_tokenizer(self) -> PreTrainedTokenizerBase:
         """Return the tokenizer loaded in ``__init__`` (always sync, loop-safe)."""
@@ -262,7 +300,15 @@ class VllmHandlerWithOpenAISDK:
         A batch fans out ~100 concurrent requests; a dropped connection on any
         one of them used to fail that candidate silently, and a caller that
         treats a failed call as a failed batch loses the whole rerank.
+
+        When the chat template does not write the BOS token, the request asks
+        the server to add it (see :func:`chat_template_omits_bos`), unless the
+        caller set ``add_special_tokens`` in ``extra_body`` itself.
         """
+        if self._add_bos:
+            extra_body = dict(body.get("extra_body") or {})
+            extra_body.setdefault("add_special_tokens", True)
+            body = {**body, "extra_body": extra_body}
         for attempt in range(self.MAX_ATTEMPTS):
             try:
                 return await self._async_client_for_current_loop().chat.completions.create(
