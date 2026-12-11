@@ -1,5 +1,17 @@
-# Greenhouse Reranking with Gaggle
-## Setup
+# RankLLM: Pointwise Reranking with Greenhouse
+
+This lesson introduces Greenhouse reranking with Gaggle.
+You'll run the rerankers and pretrained backbones, then reproduce BM25 → Gaggle results on TREC DL19 and TREC-COVID.
+
+The [previous lesson](onboarding-first.md) introduced first-token reranking with FirstMistral.
+The entire sequence of lessons can be found in the [Castorini onboarding guide](https://github.com/castorini/onboarding/).
+
+**Learning outcomes** for this lesson:
+
+- Run the Gaggle rerankers and pretrained backbones on Modal.
+- Reproduce Gaggle reranking results on TREC DL19 and TREC-COVID.
+
+## Setting Up the Environment on Modal
 
 Clone the repo and configure a [Modal](https://modal.com/docs/guide/getting-started) profile for your own workspace:
 
@@ -13,7 +25,7 @@ export MODAL_PROFILE=your-modal-profile
 
 Replace `your-modal-profile` with the name shown by `profile list`. Run the commands below from the repo root. Modal builds the image in `scripts/modal_gaggle.py` with Python 3.12, Java 21, PyTorch 2.9.1, Transformers 5.16.1, and `rank_llm`.
 
-## Run the rerankers
+## Reranking with Gaggle
 
 Start with a query and two passages:
 
@@ -50,7 +62,7 @@ These were the scores on an A100:
 
 These results agree with the results on the Hugging Face model card.
 
-## Run the pretrained backbones
+## Running the Pretrained Backbones
 
 The backbone script just scores continuations.
 
@@ -73,7 +85,7 @@ The first command uses the [causal backbone](https://huggingface.co/castorini/ga
 | Causal | -0.99846 | -7.73540 |
 | Bidirectional | -0.52638 | -12.86721 |
 
-## Reproduce the reranking results
+## Reproducing the Reranking Results
 
 For an end-to-end run, retrieve 100 BM25 passages per query, rerank them with the soup checkpoint, and evaluate nDCG@10. Open a shell in the Modal image:
 
@@ -102,12 +114,49 @@ for dataset in ("dl19", "covid"):
 PY
 ```
 
-The reproduced scores agree with the [reported Greenhouse results](https://github.com/castorini/rank_llm/pull/463#issuecomment-6274605647):
+The reproduced scores should agree with the [reported Greenhouse results](https://github.com/castorini/rank_llm/pull/463#issuecomment-6274605647):
 
-| Collection | Queries | Reproduced nDCG@10 | Reported nDCG@10 |
-|---|---:|---:|---:|
-| DL19 | 43 | 0.7552 | 0.757 |
-| TREC-COVID | 50 | 0.8563 | 0.859 |
+| Collection | Queries | Reported nDCG@10 |
+|---|---:|---:|
+| DL19 | 43 | 0.757 |
+| TREC-COVID | 50 | 0.859 |
+
+## Adding to the Reproduction Log
+
+Record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
+
+Add your `ndcg_cut_10` scores for DL19 and TREC-COVID to the tables below (under "Observed Scores").
+For each score, if it is present in the table, increase its frequency by 1.
+If your score is not already present, add a new row (in descending order of score) to the corresponding table with frequency 1.
+
+Then add a log entry:
+
++ Follow the same format as the existing entries:
+  Use the commit you checked out for this lesson, which must be on RankLLM's `main` branch.
+  Link to `castorini/rank_llm`, using the full commit hash in the URL and its first seven hexadecimal characters as the link text.
++ Provide details about your setup in the description of your pull request (e.g., Colab or Modal, operating system, environment and configuration, etc.).
++ Provide some indication of success (e.g., everything worked) or document issues you encountered. Report your scores.
++ Confirm that your new entry is chronologically sorted in ascending order by reproduction date (oldest first).
++ Include additional edits in the pull request if you think this lesson can be improved (e.g., you caught a typo).
++ Make sure that your diffs are clean.
+  Unless you have explicitly modified the lesson (per above), your diff for each page should contain only your new log entry and modifications to the observed score table, nothing else.
+
+Do _not_ send a separate pull request for each lesson in the onboarding path; instead, send a single pull request for all edits.
+If you have any questions, look at previous pull requests for examples.
+
+## Reproduction Log[*](https://github.com/castorini/pyserini/blob/master/docs/reproducibility.md)
+
+### Observed Scores
+
+| Gaggle DL19 | Frequency |
+|-------------|-----------|
+| 0.7552      | 2         |
+
+| Gaggle TREC-COVID | Frequency |
+|-------------------|-----------|
+| 0.8563            | 2         |
+
+### Entries
 
 + Results reproduced by [@MankyDanky](https://github.com/MankyDanky) on 2026-10-19 using a Modal A100.
 + Results reproduced by [@tanvirsarao](https://github.com/tanvirsarao) on 2026-11-20 using a Modal A100.
