@@ -233,3 +233,21 @@ conditions:
         eval_key: dl23-passage
         scores:
           - nDCG@10: 0.4809
+  - name: qwen3_reranker_4b
+    display: "Qwen3-Reranker 4B"
+    display-html: "Qwen3-Reranker 4B"
+    display-row: "[2]"
+    command: bash src/rank_llm/scripts/run_qwen3_2cr.sh Qwen/Qwen3-Reranker-4B "$topics" --top_k_candidates=100 4 "$output"
+    topics:
+      - topic_key: dl21
+        eval_key: dl21-passage
+        scores:
+          - nDCG@10: 0.6778
+      - topic_key: dl22
+        eval_key: dl22-passage
+        scores:
+          - nDCG@10: 0.5052
+      - topic_key: dl23
+        eval_key: dl23-passage
+        scores:
+          - nDCG@10: 0.4552
