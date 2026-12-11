@@ -1,9 +1,10 @@
-"""SlidingWindowScheduler: the same windows as ListwiseRankLLM's loops.
+"""SlidingWindowScheduler: the windows ListwiseRankLLM stepped through itself.
 
-ListwiseRankLLM steps through windows in four places (sync loop, async loop,
-window counter, cost estimate). The `reference_*` functions below are copies of
-that stepping code. The new plan must give the same windows, counts and final
-selection for every shape tried.
+ListwiseRankLLM used to step through windows in four places (sync loop, async
+loop, window counter, cost estimate); all four now use SlidingWindowScheduler.
+The `reference_*` functions below are copies of that earlier stepping code. The
+plan must give the same windows, counts and final selection for every shape
+tried.
 """
 
 import random
@@ -126,7 +127,7 @@ class TestFullRankingWindows(unittest.TestCase):
                 count, reference_count_windows(n, rank_start, rank_end, window_size, stride)
             )
             self.assertEqual(count, len(windows))
-            # and the live counter, while ListwiseRankLLM keeps its own copy
+            # and the counter ListwiseRankLLM uses for its progress bar and cost estimates
             self.assertEqual(
                 count, ListwiseRankLLM._count_windows(n, rank_start, rank_end, window_size, stride)
             )
