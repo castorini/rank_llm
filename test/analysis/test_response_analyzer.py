@@ -71,6 +71,39 @@ class TestResponseAnalyzer(unittest.TestCase):
             self.mock_results[0].invocations_history[0].output_extraction_regex,
         )
 
+    def test_results_without_invocations(self):
+        # A query without candidates is never sent to the model.
+        empty = Result(query=Query(text="empty", qid="0"))
+        expected = {"ok": 3, "wrong_format": 0, "repetition": 0, "missing_documents": 0}
+        with tempfile.TemporaryDirectory() as directory:
+            for name, results in {
+                "last": [*self.mock_results, empty],
+                "first": [empty, *self.mock_results],
+            }.items():
+                with self.subTest(empty=name):
+                    counts = ResponseAnalyzer.from_inline_results(results).count_errors()
+                    self.assertEqual(counts, expected)
+
+                    path = Path(directory) / f"{name}.json"
+                    with open(path, "w") as f:
+                        json.dump(
+                            [
+                                {"invocations_history": [vars(i) for i in r.invocations_history]}
+                                for r in results
+                            ],
+                            f,
+                        )
+                    counts = ResponseAnalyzer.from_stored_files([str(path)]).count_errors()
+                    self.assertEqual(counts, expected)
+
+    def test_only_results_without_invocations(self):
+        empty = Result(query=Query(text="empty", qid="0"))
+        for normalize in (False, True):
+            counts = ResponseAnalyzer.from_inline_results([empty]).count_errors(normalize=normalize)
+            self.assertEqual(
+                counts, {"ok": 0, "wrong_format": 0, "repetition": 0, "missing_documents": 0}
+            )
+
 
 # RubricRanker-style selector calls: five documents, the model names a subset.
 SELECTOR_PROMPT = "I will provide you with 5 documents: [1] a [2] b [3] c [4] d [5] e"
