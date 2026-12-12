@@ -58,6 +58,10 @@ class PairwiseRankLLM(RankLLM, ABC):
          1. Build a list of all pairwise comparisons.
          2. Process in batches: create prompts, run LLM, update scores.
          3. Sort candidates by final score in descending order.
+
+        Only the candidates from rank_start up to rank_end are compared and sorted.
+        If there are others, the scores stay at their ranks, as in listwise reranking,
+        so that they still agree with the order.
         """
 
         rerank_results = [
@@ -70,16 +74,17 @@ class PairwiseRankLLM(RankLLM, ABC):
         ]
 
         # zero-initialize candidate scores
+        original_scores = [[c.score for c in res.candidates] for res in rerank_results]
         for result in rerank_results:
-            for candidate in result.candidates:
+            for candidate in result.candidates[rank_start:rank_end]:
                 candidate.score = 0
 
         num_queries, num_pairs = len(rerank_results), 0
         self._enumerated_indices = [[] for _ in range(num_queries)]
         for query_idx, res in enumerate(rerank_results):
-            num_candidates = len(res.candidates)
-            for i in range(num_candidates):
-                for j in range(i + 1, num_candidates):
+            window_end = min(rank_end, len(res.candidates))
+            for i in range(rank_start, window_end):
+                for j in range(i + 1, window_end):
                     self._enumerated_indices[query_idx].append([i, j])
             num_pairs += len(self._enumerated_indices[query_idx])
 
@@ -102,8 +107,14 @@ class PairwiseRankLLM(RankLLM, ABC):
                     index += self._batch_size
                     progress_bar.update(len(scores))
 
-        for result in rerank_results:
-            result.candidates.sort(key=cmp_to_key(self.candidate_comparator))
+        for result, scores in zip(rerank_results, original_scores, strict=True):
+            result.candidates[rank_start:rank_end] = sorted(
+                result.candidates[rank_start:rank_end],
+                key=cmp_to_key(self.candidate_comparator),
+            )
+            if rank_start > 0 or rank_end < len(scores):
+                for candidate, score in zip(result.candidates, scores, strict=True):
+                    candidate.score = score
 
         return rerank_results
 
