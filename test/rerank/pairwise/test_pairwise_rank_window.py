@@ -47,8 +47,7 @@ class TestPairwiseRankWindow(unittest.TestCase):
 
         self.assertEqual(reranker.compared, [("B", "C")])
         self.assertEqual([c.docid for c in result.candidates], ["A", "C", "B", "D"])
-        self.assertEqual(result.candidates[0].score, 10.0)
-        self.assertEqual(result.candidates[3].score, 7.0)
+        self.assertEqual([c.score for c in result.candidates], [10.0, 9.0, 8.0, 7.0])
 
     def test_default_window_covers_all_candidates(self):
         reranker = LastCandidateWins()
@@ -56,6 +55,8 @@ class TestPairwiseRankWindow(unittest.TestCase):
 
         self.assertEqual(len(reranker.compared), 6)
         self.assertEqual([c.docid for c in results[0].candidates], ["D", "C", "B", "A"])
+        scores = [c.score for c in results[0].candidates]
+        self.assertEqual(scores, sorted(scores, reverse=True))
         self.assertEqual([c.docid for c in results[1].candidates], ["E"])
 
 

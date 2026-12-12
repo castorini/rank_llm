@@ -59,8 +59,9 @@ class PairwiseRankLLM(RankLLM, ABC):
          2. Process in batches: create prompts, run LLM, update scores.
          3. Sort candidates by final score in descending order.
 
-        Only the candidates from rank_start up to rank_end are compared and sorted,
-        the others keep their position and their score.
+        Only the candidates from rank_start up to rank_end are compared and sorted.
+        If there are others, the scores stay at their ranks, as in listwise reranking,
+        so that they still agree with the order.
         """
 
         rerank_results = [
@@ -73,6 +74,7 @@ class PairwiseRankLLM(RankLLM, ABC):
         ]
 
         # zero-initialize candidate scores
+        original_scores = [[c.score for c in res.candidates] for res in rerank_results]
         for result in rerank_results:
             for candidate in result.candidates[rank_start:rank_end]:
                 candidate.score = 0
@@ -105,11 +107,14 @@ class PairwiseRankLLM(RankLLM, ABC):
                     index += self._batch_size
                     progress_bar.update(len(scores))
 
-        for result in rerank_results:
+        for result, scores in zip(rerank_results, original_scores, strict=True):
             result.candidates[rank_start:rank_end] = sorted(
                 result.candidates[rank_start:rank_end],
                 key=cmp_to_key(self.candidate_comparator),
             )
+            if rank_start > 0 or rank_end < len(scores):
+                for candidate, score in zip(result.candidates, scores, strict=True):
+                    candidate.score = score
 
         return rerank_results
 
