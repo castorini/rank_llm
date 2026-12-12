@@ -36,11 +36,14 @@ class IdentityReranker:
                 invocations_history=[],
             )
             if shuffle_candidates:
-                # Randomly shuffle rerank_result between rank_start and rank_end
-                rerank_result.candidates[rank_start:rank_end] = random.sample(
-                    rerank_result.candidates[rank_start:rank_end],
-                    len(rerank_result.candidates[rank_start:rank_end]),
-                )
+                # Randomly shuffle rerank_result between rank_start and rank_end.
+                # The scores stay in place, so that they still describe the order.
+                window = rerank_result.candidates[rank_start:rank_end]
+                scores = [candidate.score for candidate in window]
+                shuffled = random.sample(window, len(window))
+                for candidate, score in zip(shuffled, scores, strict=True):
+                    candidate.score = score
+                rerank_result.candidates[rank_start:rank_end] = shuffled
             results.append(rerank_result)
         return results
 
