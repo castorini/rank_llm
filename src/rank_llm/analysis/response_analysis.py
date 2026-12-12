@@ -101,8 +101,16 @@ class ResponseAnalyzer:
         num_passages = []
         responses = []
         subset_selection = []
-        output_validation_regex = self._data[0].invocations_history[0].output_validation_regex
-        output_extraction_regex = self._data[0].invocations_history[0].output_extraction_regex
+        # A result without candidates has no invocations, so take the regexes
+        # from the first result that has any.
+        first_invocation = next(
+            (invocation for result in self._data for invocation in result.invocations_history),
+            None,
+        )
+        if first_invocation is None:
+            return [], [], [], "", ""
+        output_validation_regex = first_invocation.output_validation_regex
+        output_extraction_regex = first_invocation.output_extraction_regex
         for result in self._data:
             for inference_invocation in result.invocations_history:
                 responses.append(inference_invocation.response)
@@ -127,19 +135,15 @@ class ResponseAnalyzer:
         num_passages = []
         responses = []
         subset_selection = []
-        with open(self._data[0]) as f:
-            invocations_histories = json.load(f)
-            output_validation_regex = invocations_histories[0]["invocations_history"][0][
-                "output_validation_regex"
-            ]
-            output_extraction_regex = invocations_histories[0]["invocations_history"][0][
-                "output_extraction_regex"
-            ]
+        output_validation_regex = output_extraction_regex = None
         for result in self._data:
             with open(result) as f:
                 invocations_histories = json.load(f)
             for entry in invocations_histories:
                 for inference_invocation in entry["invocations_history"]:
+                    if output_validation_regex is None:
+                        output_validation_regex = inference_invocation["output_validation_regex"]
+                        output_extraction_regex = inference_invocation["output_extraction_regex"]
                     responses.append(inference_invocation["response"])
                     # Both are absent in files from templates that rank the
                     # whole window.
@@ -154,8 +158,8 @@ class ResponseAnalyzer:
             responses,
             num_passages,
             subset_selection,
-            output_validation_regex,
-            output_extraction_regex,
+            output_validation_regex or "",
+            output_extraction_regex or "",
         )
 
     def _validate_format(self, response: str, output_validation_regex: str) -> bool:
@@ -327,7 +331,7 @@ class ResponseAnalyzer:
         # Create normalized dicts
         normalized_stats_dict = {}
         for key in stats_dict:
-            normalized_stats_dict[key] = (stats_dict[key] / len(responses)) * 100.0
+            normalized_stats_dict[key] = (stats_dict[key] / max(len(responses), 1)) * 100.0
             # Round to two decimal places
             normalized_stats_dict[key] = round(normalized_stats_dict[key], 2)
         return normalized_stats_dict
