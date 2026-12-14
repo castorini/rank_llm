@@ -406,11 +406,11 @@ If you have any questions, look at previous pull requests for examples.
 
 | monoT5 DL19 | Frequency |
 |-------------|-----------|
-| 0.7043      | 6         |
+| 0.7043      | 7         |
 
 | monoT5 DL20 | Frequency |
 |-------------|-----------|
-| 0.6771      | 8         |
+| 0.6771      | 9         |
 
 ### Entries
 
@@ -422,3 +422,4 @@ If you have any questions, look at previous pull requests for examples.
 + Results reproduced by [@GuranshSinghKohli](https://github.com/GuranshSinghKohli) on 2026-10-17 (commit [`4c586c2`](https://github.com/castorini/rank_llm/commit/4c586c24dd4ba5e4995e3dc681730b0d0cd1f2aa))
 + Results reproduced by [@ricky42613](https://github.com/ricky42613) on 2026-10-29 (commit [`1bb8b71`](https://github.com/castorini/rank_llm/commit/1bb8b711a5c9d84e36ce0f0834f598d46426d370))
 + Results reproduced by [@tanvirsarao](https://github.com/tanvirsarao) on 2026-11-18 (commit [`e4d3035`](https://github.com/castorini/rank_llm/commit/e4d3035b024f353632598d862c0b0b40c3ccd496))
++ Results reproduced by [@oma452](https://github.com/oma452) on 2026-12-14 using Colab's Tesla T4 (commit [`a345f4a`](https://github.com/castorini/rank_llm/commit/a345f4ad750c81ce4d9cfc498949b97203c1999b))
