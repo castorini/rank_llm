@@ -106,6 +106,45 @@ class TestEvalCommandArgs(unittest.TestCase):
         self.assertEqual(captured.getvalue(), output + "\n")
         self.assertEqual(args, original)
 
+    def test_recovers_metrics_when_jvm_container_warning_breaks_pyserini_parser(self):
+        output = (
+            "[warning][os,container] Cgroup memory controller path not found\n"
+            "ndcg_cut_10\tall\t0.7043\n"
+            "recall_100\tall\t0.9821"
+        )
+
+        def evaluate(args, **kwargs):
+            print(output)
+            raise IndexError("Pyserini parser indexed a warning line")
+
+        args = ["-m", "ndcg_cut.10", str(self.qrels), str(self.run)]
+        captured = StringIO()
+        with (
+            patch("src.rank_llm.evaluation.trec_eval._require_trec_eval", return_value=evaluate),
+            redirect_stdout(captured),
+        ):
+            result = EvalFunction.eval(args)
+
+        expected = "ndcg_cut_10\tall\t0.7043\nrecall_100\tall\t0.9821"
+        self.assertEqual(result, expected)
+        self.assertEqual(captured.getvalue(), expected + "\n")
+
+    def test_does_not_hide_unrelated_index_error(self):
+        output = "ndcg_cut_10\tall\t0.7043"
+
+        def evaluate(args, **kwargs):
+            print(output)
+            raise IndexError("unrelated parser bug")
+
+        captured = StringIO()
+        with (
+            patch("src.rank_llm.evaluation.trec_eval._require_trec_eval", return_value=evaluate),
+            redirect_stdout(captured),
+            self.assertRaisesRegex(IndexError, "unrelated parser bug"),
+        ):
+            EvalFunction.eval(["-m", "ndcg_cut.10", str(self.qrels), str(self.run)])
+        self.assertEqual(captured.getvalue(), output + "\n")
+
     def test_per_query_only_output_uses_pyserini_parser(self):
         from pyserini.eval.trec_eval import trec_eval
 
