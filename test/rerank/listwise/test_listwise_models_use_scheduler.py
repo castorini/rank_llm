@@ -1,12 +1,13 @@
 """Every listwise model takes its windows from rank_llm.scheduling.
 
-ListwiseRankLLM's window loops (`sliding_windows`, `sliding_windows_batched`
-and the async loop behind `rerank_batch_async`), its window counter and its
-cost estimates get their windows from SlidingWindowScheduler. These tests
-check that every listwise model rank_llm ships still goes through them,
-whatever its backend (vLLM, OpenAI, LiteLLM, Gemini, FiD):
+ListwiseRankLLM builds one SlidingWindowScheduler in `__init__`. Its window
+loops (`sliding_windows`, `sliding_windows_batched` and the async loop behind
+`rerank_batch_async`) and its cost estimates get their windows from a
+scheduler. These tests check that every listwise model rank_llm ships still
+goes through them, whatever its backend (vLLM, OpenAI, LiteLLM, Gemini, FiD):
 
-- no model class overrides one of those methods;
+- no model class overrides one of those methods, or the methods that hand
+  out the scheduler;
 - each model's `rerank_batch` and `rerank_batch_async` hand every request to
   one of the shared loops.
 
@@ -20,18 +21,20 @@ import importlib
 import pkgutil
 import threading
 import unittest
+from unittest.mock import patch
 
 import rank_llm.rerank.listwise as listwise_package
 from rank_llm.data import Candidate, Query, Request, Result
 from rank_llm.rerank.listwise.listwise_rankllm import ListwiseRankLLM
+from rank_llm.rerank.rankllm import RankLLM
 from rank_llm.scheduling import SlidingWindowScheduler
 
 WINDOW_METHODS = (
     "sliding_windows",
     "sliding_windows_batched",
     "_sliding_windows_batched_async",
-    "_sliding_scheduler",
-    "_count_windows",
+    "_get_scheduler",
+    "_cost_scheduler",
     "get_ranking_cost",
     "get_ranking_cost_upperbound",
 )
@@ -120,14 +123,20 @@ class TestListwiseModelsUseScheduler(unittest.TestCase):
         found = {cls.__name__ for cls in listwise_models()}
         self.assertLessEqual(EXPECTED_MODELS, found)
 
-    def test_each_model_plans_with_its_own_window_and_stride(self):
-        for cls in listwise_models():
-            with self.subTest(model=cls.__name__):
-                model = bare_model(cls)
-                model._window_size, model._stride = 7, 3
-                scheduler = model._sliding_scheduler()
-                self.assertIsInstance(scheduler, SlidingWindowScheduler)
-                self.assertEqual((scheduler.window_size, scheduler.stride), (7, 3))
+    def test_init_builds_one_scheduler_from_window_and_stride(self):
+        # Every model's constructor reaches ListwiseRankLLM.__init__, and none
+        # overrides _get_scheduler (see the test below).
+        with (
+            patch.object(RankLLM, "__init__", return_value=None),
+            patch.object(ListwiseRankLLM, "__abstractmethods__", frozenset()),
+        ):
+            model = ListwiseRankLLM(
+                model="m", context_size=4096, device="cpu", window_size=7, stride=3
+            )
+        scheduler = model._get_scheduler()
+        self.assertIsInstance(scheduler, SlidingWindowScheduler)
+        self.assertEqual((scheduler.window_size, scheduler.stride), (7, 3))
+        self.assertIs(model._get_scheduler(), scheduler)
 
     def test_no_listwise_model_steps_through_windows_itself(self):
         for cls in listwise_models():

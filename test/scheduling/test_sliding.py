@@ -10,12 +10,11 @@ tried.
 import random
 import unittest
 
-from rank_llm.rerank.listwise.listwise_rankllm import ListwiseRankLLM
 from rank_llm.scheduling import SlidingWindowScheduler, Window
 
 
 def reference_count_windows(num_candidates, rank_start, rank_end, window_size, stride):
-    """ListwiseRankLLM._count_windows, copied."""
+    """ListwiseRankLLM._count_windows (since removed), copied."""
     end_pos = min(rank_end, num_candidates)
     start_pos = max(end_pos - window_size, rank_start)
     count = 0
@@ -127,10 +126,6 @@ class TestFullRankingWindows(unittest.TestCase):
                 count, reference_count_windows(n, rank_start, rank_end, window_size, stride)
             )
             self.assertEqual(count, len(windows))
-            # and the counter ListwiseRankLLM uses for its progress bar and cost estimates
-            self.assertEqual(
-                count, ListwiseRankLLM._count_windows(n, rank_start, rank_end, window_size, stride)
-            )
             self.assertIsNone(keep)
             cases += 1
         self.assertGreater(cases, 20000)

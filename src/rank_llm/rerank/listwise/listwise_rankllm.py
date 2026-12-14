@@ -18,8 +18,7 @@ from rank_llm.rerank.listwise.singleturn_listwise_inference_handler import (
     SUBSET_SELECTION_KEY,
 )
 from rank_llm.rerank.rankllm import PromptMode, RankLLM
-from rank_llm.scheduling import SlidingWindowScheduler, Window
-from rank_llm.scheduling.sliding import stride_windows, validate_window_and_stride
+from rank_llm.scheduling import Scheduler, SlidingWindowScheduler, Window
 from rank_llm.utils import default_device
 
 logger = logging.getLogger(__name__)
@@ -74,8 +73,9 @@ class ListwiseRankLLM(RankLLM, ABC):
         # Shared across concurrent rerank_batch_async / rerank_async calls on one instance.
         # Requires one process, one long-lived event loop, and one reranker instance (see rerank_async).
         self._llm_concurrency_sem: asyncio.Semaphore | None = None
-
-        validate_window_and_stride(window_size, stride)
+        # Plans every query's windows. It holds no per-query state, so one instance
+        # serves all queries; it also checks the window size and stride.
+        self._scheduler: Scheduler = SlidingWindowScheduler(window_size, stride)
 
     def _get_llm_concurrency_sem(self) -> asyncio.Semaphore:
         """Semaphore limiting in-flight LLM calls across overlapping async rerank operations.
@@ -383,14 +383,20 @@ class ListwiseRankLLM(RankLLM, ABC):
             "num_candidates": len(result.candidates[rank_start:rank_end]),
         }
 
-    def _cost_stride(self) -> int:
-        """The window step the cost estimates assume.
+    def _get_scheduler(self) -> Scheduler:
+        """The scheduler that plans this reranker's windows, built in ``__init__``."""
+        return self._scheduler
+
+    def _cost_scheduler(self) -> Scheduler:
+        """The scheduler whose windows the cost estimates count.
 
         A selector's step depends on how many candidates each window selects,
         but every window takes in at least one new candidate, so its estimates
         assume a step of 1: the most windows it can need.
         """
-        return 1 if self._selects_subset() else self._stride
+        if self._selects_subset():
+            return SlidingWindowScheduler(self._window_size, 1)
+        return self._get_scheduler()
 
     def _num_selected(self, permutation: str, window_len: int) -> int:
         """How many candidates of a window the model's output names.
@@ -402,10 +408,6 @@ class ListwiseRankLLM(RankLLM, ABC):
             return len(self._parse_ranked_ids(permutation, window_len))
         except Exception:
             return 0
-
-    def _sliding_scheduler(self) -> SlidingWindowScheduler:
-        """This reranker's sliding windows (its window size and stride)."""
-        return SlidingWindowScheduler(self._window_size, self._stride)
 
     @staticmethod
     def _warn_if_selected_whole_window(
@@ -430,17 +432,6 @@ class ListwiseRankLLM(RankLLM, ABC):
         rank_end that no window judged, is dropped.
         """
         del result.candidates[rank_start + num_selected :]
-
-    @staticmethod
-    def _count_windows(
-        num_candidates: int,
-        rank_start: int,
-        rank_end: int,
-        window_size: int,
-        stride: int,
-    ) -> int:
-        """Return the number of sliding-window passes for a single request."""
-        return len(stride_windows(num_candidates, rank_start, rank_end, window_size, stride))
 
     async def _sliding_windows_batched_async(
         self,
@@ -474,7 +465,7 @@ class ListwiseRankLLM(RankLLM, ABC):
         if shuffle_candidates:
             self.shuffle_and_rescore(rerank_results, rank_start, rank_end)
 
-        scheduler = self._sliding_scheduler()
+        scheduler = self._get_scheduler()
         selects_subset = self._selects_subset()
         plans = [
             scheduler.plan(
@@ -711,7 +702,7 @@ class ListwiseRankLLM(RankLLM, ABC):
         selects_subset = self._selects_subset()
         # This loop has always started at rank_end as given (its callers cap it at
         # the number of candidates), so the plan is not capped here either.
-        plan = self._sliding_scheduler().plan(
+        plan = self._get_scheduler().plan(
             rank_end,
             rank_start,
             rank_end,
@@ -767,9 +758,7 @@ class ListwiseRankLLM(RankLLM, ABC):
             Tuple[float, int]: A tuple object containing the cost and the total number of tokens used (input tokens + output tokens).
         """
         # For every prompt generated for every query assume the max context size is used.
-        num_prompts = self._count_windows(
-            rank_end, max(rank_start, 0), rank_end, self._window_size, self._cost_stride()
-        )
+        num_prompts = self._cost_scheduler().count_windows(rank_end, max(rank_start, 0), rank_end)
         input_token_count = num_q * num_prompts * (self._context_size - self.num_output_tokens())
         output_token_count = num_q * num_prompts * self.num_output_tokens()
         cost = (
@@ -797,20 +786,20 @@ class ListwiseRankLLM(RankLLM, ABC):
         """
         input_token_count = 0
         output_token_count = 0
-        window_size = self._window_size
         # For a selector template the windows depend on its selections; this
-        # counts the most it can need (see _cost_stride).
-        stride = self._cost_stride()
+        # counts the most it can need (see _cost_scheduler).
+        scheduler = self._cost_scheduler()
         # Go through the retrieval result using the sliding window and count the number of tokens for generated prompts.
         # This is an estimated cost analysis since the actual prompts' length will depend on the ranking.
         rank_start = max(rank_start, 0)
         for result in tqdm(retrieved_results):
-            for window in stride_windows(
-                len(result.candidates), rank_start, rank_end, window_size, stride
-            ):
-                prompt, _ = self.create_prompt(result, window.start, window.end)
-                input_token_count += self.get_num_tokens(prompt)
-                output_token_count += self.num_output_tokens()
+            plan = scheduler.plan(len(result.candidates), rank_start, rank_end)
+            while not plan.done:
+                for window in plan.ready():
+                    prompt, _ = self.create_prompt(result, window.start, window.end)
+                    input_token_count += self.get_num_tokens(prompt)
+                    output_token_count += self.num_output_tokens()
+                    plan.complete(window)
         cost = (
             input_token_count * self.cost_per_1k_token(input_token=True)
             + output_token_count * self.cost_per_1k_token(input_token=False)

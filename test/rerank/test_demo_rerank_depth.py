@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, Mock, patch
 from rank_llm.data import Candidate, Query, Request, Result
 from rank_llm.rerank.listwise.rank_gemini import SafeGenai
 from rank_llm.rerank.listwise.rank_gpt import SafeOpenai
+from rank_llm.scheduling import SlidingWindowScheduler
 
 
 class DemoRerankDepthTest(unittest.TestCase):
@@ -140,6 +141,7 @@ class DemoRerankDepthTest(unittest.TestCase):
                     window,
                     stride,
                 )
+                model._scheduler = SlidingWindowScheduler(window, stride)
                 model.permutation_pipeline = Mock(side_effect=lambda result, *args, **kw: result)
                 model.rerank_batch([request], rank_end=200, top_k_retrieve=200)
                 ranges = [call.args[1:3] for call in model.permutation_pipeline.call_args_list]
@@ -163,6 +165,7 @@ class DemoRerankDepthTest(unittest.TestCase):
                 with self.subTest(model=model_type.__name__, size=size, start=start):
                     model = object.__new__(model_type)
                     model._batch_size, model._window_size, model._stride = 32, 20, 10
+                    model._scheduler = SlidingWindowScheduler(20, 10)
                     model.permutation_pipeline = Mock(side_effect=lambda result, *a, **kw: result)
                     request = Request(
                         query=Query(text="query", qid="1"),

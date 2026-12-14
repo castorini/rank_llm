@@ -18,6 +18,7 @@ from rank_llm.rerank.listwise.listwise_rankllm import ListwiseRankLLM
 from rank_llm.rerank.listwise.singleturn_listwise_inference_handler import (
     SingleTurnListwiseInferenceHandler,
 )
+from rank_llm.scheduling import SlidingWindowScheduler
 
 TEMPLATES = files("rank_llm.rerank.prompt_templates")
 
@@ -46,6 +47,7 @@ def make_ranker(template, outputs, window_size=20, stride=10):
     with patch.object(ListwiseRankLLM, "__abstractmethods__", frozenset()):
         ranker = object.__new__(ListwiseRankLLM)
     ranker._window_size, ranker._stride = window_size, stride
+    ranker._scheduler = SlidingWindowScheduler(window_size, stride)
     ranker._use_alpha = False
     ranker._batch_size = 1
     ranker._inference_handler = SimpleNamespace(template=template)
