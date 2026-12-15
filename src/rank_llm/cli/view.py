@@ -79,11 +79,7 @@ def load_records(path: Path, artifact_type: str) -> list[Any]:
             if line.strip()
         ]
     if artifact_type in {"rerank-output", "request-input", "invocations-history"}:
-        field = (
-            "invocations_history"
-            if artifact_type == "invocations-history"
-            else "candidates"
-        )
+        field = "invocations_history" if artifact_type == "invocations-history" else "candidates"
         if not all(
             isinstance(record, dict)
             and (artifact_type == "invocations-history" or "query" in record)
@@ -112,9 +108,7 @@ def summarize_records(records: list[Any], artifact_type: str) -> dict[str, Any]:
         candidate_total = sum(len(record.get("candidates", [])) for record in records)
         return {"record_count": len(records), "candidate_total": candidate_total}
     if artifact_type == "invocations-history":
-        invocation_total = sum(
-            len(record.get("invocations_history", [])) for record in records
-        )
+        invocation_total = sum(len(record.get("invocations_history", [])) for record in records)
         return {"record_count": len(records), "invocation_total": invocation_total}
     return {"record_count": len(records)}
 

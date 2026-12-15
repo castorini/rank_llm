@@ -19,6 +19,7 @@ from rank_llm.rerank.sampling_kwargs import (
 )
 
 from .listwise_rankllm import ListwiseRankLLM
+from .singleturn_listwise_inference_handler import MIN_OUTPUT_TOKENS_KEY
 
 try:
     import vllm
@@ -165,9 +166,7 @@ class RankListwiseOSLLM(ListwiseRankLLM):
                 VllmHandlerWithOpenAISDK,
             )
 
-            self._vllm_handler = VllmHandlerWithOpenAISDK(
-                model=model, base_url=base_url
-            )
+            self._vllm_handler = VllmHandlerWithOpenAISDK(model=model, base_url=base_url)
             self._tokenizer = self._vllm_handler.get_tokenizer()
         else:
             # Preload the tokenizer because the engine capacity calculation
@@ -177,9 +176,7 @@ class RankListwiseOSLLM(ListwiseRankLLM):
                     "local",
                     "Open-source listwise reranking requires transformers.",
                 )
-            self._tokenizer = AutoTokenizer.from_pretrained(
-                model, trust_remote_code=True
-            )
+            self._tokenizer = AutoTokenizer.from_pretrained(model, trust_remote_code=True)
             self._vllm_handler = VllmHandler(
                 model=model,
                 download_dir=os.getenv("HF_HOME"),
@@ -210,9 +207,7 @@ class RankListwiseOSLLM(ListwiseRankLLM):
     ) -> list[Result]:
         top_k_retrieve: int = kwargs.get("top_k_retrieve", rank_end)
         rank_end = min(top_k_retrieve, rank_end)
-        populate_invocations_history: bool = kwargs.get(
-            "populate_invocations_history", False
-        )
+        populate_invocations_history: bool = kwargs.get("populate_invocations_history", False)
         return self.sliding_windows_batched(
             requests,
             rank_start=max(rank_start, 0),
@@ -235,9 +230,7 @@ class RankListwiseOSLLM(ListwiseRankLLM):
                 if (
                     len(token) == 1
                     and token.isalpha()
-                    and ALPH_START_IDX + total[0]
-                    <= ord(token)
-                    <= ALPH_START_IDX + total[1]
+                    and ALPH_START_IDX + total[0] <= ord(token) <= ALPH_START_IDX + total[1]
                 ):
                     idx = ord(token)
                     prev = evaluations.get(idx, float("-inf"))
@@ -289,6 +282,18 @@ class RankListwiseOSLLM(ListwiseRankLLM):
         logits = output.outputs[0].logprobs[effective_location]
         return self._evaluate_logits(logits, total)
 
+    def _get_min_output_tokens(self, window_size: int) -> int:
+        """Tokens the in-process backend must generate before it may stop.
+
+        A complete permutation of the window, unless the template's
+        `min_output_tokens` lets the model stop sooner: a selector that returns
+        a subset of the window would otherwise be forced past its selection.
+        """
+        full = self.num_output_tokens(window_size)
+        handler = getattr(self, "_inference_handler", None)
+        declared = handler.template.get(MIN_OUTPUT_TOKENS_KEY) if handler else None
+        return min(declared, full) if declared else full
+
     def _get_max_output_tokens(self, window_size: int) -> int:
         min_tok = self.num_output_tokens(window_size)
         return self._reasoning_token_budget + min_tok if self._is_thinking else min_tok
@@ -316,10 +321,8 @@ class RankListwiseOSLLM(ListwiseRankLLM):
 
         if self._use_logits:
             if not isinstance(prompt, str):
-                raise TypeError(
-                    "FIRST logit reranking requires a rendered string prompt."
-                )
-            logger.info("Async VLLM Logit Generating!")
+                raise TypeError("FIRST logit reranking requires a rendered string prompt.")
+
             sampling_extra = {
                 **sanitize_sampling_kwargs(self._sampling_kwargs),
                 "temperature": 0.0,
@@ -336,12 +339,8 @@ class RankListwiseOSLLM(ListwiseRankLLM):
                 sampling_extra=sampling_extra,
             )
             if not token_logprobs or token_logprobs[0] is None:
-                raise RuntimeError(
-                    "vLLM did not return first-token logprobs for FIRST reranking."
-                )
-            permutation, _ = self._evaluate_logits(
-                token_logprobs[0], (1, current_window_size)
-            )
+                raise RuntimeError("vLLM did not return first-token logprobs for FIRST reranking.")
+            permutation, _ = self._evaluate_logits(token_logprobs[0], (1, current_window_size))
             return (
                 permutation,
                 "",
@@ -352,7 +351,7 @@ class RankListwiseOSLLM(ListwiseRankLLM):
                 },
             )
 
-        min_tok = self.num_output_tokens(current_window_size)
+        min_tok = self._get_min_output_tokens(current_window_size)
         max_tok = self._get_max_output_tokens(current_window_size)
 
         if self._base_url:
@@ -370,7 +369,6 @@ class RankListwiseOSLLM(ListwiseRankLLM):
                 **direct_kw,
             )
 
-        logger.info("Async VLLM Generating!")
         (
             text,
             prompt_tokens,
@@ -397,11 +395,19 @@ class RankListwiseOSLLM(ListwiseRankLLM):
         current_window_size: int | None = None,
     ) -> list[tuple[str, str, dict[str, Any]]]:
         import asyncio
+        import inspect
 
         async def _run_all():
-            return await asyncio.gather(
-                *[self.run_llm_async(p, current_window_size) for p in prompts]
-            )
+            try:
+                return await asyncio.gather(
+                    *[self.run_llm_async(p, current_window_size) for p in prompts]
+                )
+            finally:
+                aclose = getattr(self._vllm_handler, "aclose", None)
+                if aclose is not None:
+                    result = aclose()
+                    if inspect.isawaitable(result):
+                        await result
 
         return asyncio.run(_run_all())
 
@@ -435,14 +441,9 @@ class RankListwiseOSLLM(ListwiseRankLLM):
         else:
             token_str = " > ".join([f"[{i + 1}]" for i in range(current_window_size)])
 
-        _output_token_estimate = len(
-            self._tokenizer.encode(token_str, add_special_tokens=False)
-        )
+        _output_token_estimate = len(self._tokenizer.encode(token_str, add_special_tokens=False))
 
-        if (
-            self._output_token_estimate is None
-            and self._window_size == current_window_size
-        ):
+        if self._output_token_estimate is None and self._window_size == current_window_size:
             self._output_token_estimate = _output_token_estimate
 
         return _output_token_estimate
@@ -450,9 +451,11 @@ class RankListwiseOSLLM(ListwiseRankLLM):
     def create_prompt(
         self, result: Result, rank_start: int, rank_end: int
     ) -> tuple[str, int] | tuple[list[dict[str, str]], int]:
-        max_length = self._max_passage_words
+        current_window_size = rank_end - rank_start
 
-        while True:
+        def render_prompt(
+            max_length: int,
+        ) -> tuple[list[dict[str, str]], int]:
             messages = self._inference_handler.generate_prompt(
                 result=result,
                 rank_start=rank_start,
@@ -474,30 +477,24 @@ class RankListwiseOSLLM(ListwiseRankLLM):
                 )
                 prompt = fix_text(prompt)
                 num_tokens = self.get_num_tokens(prompt)
-            if num_tokens <= self.max_tokens() - self.num_output_tokens(
-                rank_end - rank_start
-            ):
-                break
-            else:
-                max_length -= max(
-                    1,
-                    (
-                        num_tokens
-                        - self.max_tokens()
-                        + self.num_output_tokens(rank_end - rank_start)
-                    )
-                    // ((rank_end - rank_start) * 4),
-                )
+            return messages, num_tokens
+
+        messages, _ = self.fit_prompt_to_context(render_prompt, current_window_size)
         if self._base_url:
             return messages, self.get_num_tokens(messages)
+        prompt = self._tokenizer.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=True,
+            enable_thinking=self._is_thinking,
+        )
+        prompt = fix_text(prompt)
         return prompt, self.get_num_tokens(prompt)
 
     def get_num_tokens(self, prompt: str | list[dict[str, str]]) -> int:
         text = prompt
         if isinstance(prompt, list):
-            text = "".join(
-                f"{message['role']}: {message['content']}\n" for message in prompt
-            )
+            text = "".join(f"{message['role']}: {message['content']}\n" for message in prompt)
         return len(self._tokenizer.encode(text))
 
     def cost_per_1k_token(self, input_token: bool) -> float:

@@ -93,16 +93,12 @@ class SafeLiteLLM(ListwiseRankLLM):
     ) -> list[Result]:
         top_k_retrieve: int = kwargs.get("top_k_retrieve", rank_end)
         rank_end = min(top_k_retrieve, rank_end)
-        populate_invocations_history: bool = kwargs.get(
-            "populate_invocations_history", False
-        )
+        populate_invocations_history: bool = kwargs.get("populate_invocations_history", False)
         if not requests:
             return []
 
         worker_cap = (
-            self._batch_size
-            if self._batch_size and self._batch_size > 0
-            else len(requests)
+            self._batch_size if self._batch_size and self._batch_size > 0 else len(requests)
         )
         max_workers = min(len(requests), max(worker_cap, 1))
         if max_workers <= 1:
@@ -212,13 +208,8 @@ class SafeLiteLLM(ListwiseRankLLM):
             return self._output_token_estimate
 
         output_str = " > ".join([f"[{i + 1}]" for i in range(current_window_size)])
-        _output_token_estimate = litellm.token_counter(
-            model=self._model, text=output_str
-        )
-        if (
-            self._output_token_estimate is None
-            and self._window_size == current_window_size
-        ):
+        _output_token_estimate = litellm.token_counter(model=self._model, text=output_str)
+        if self._output_token_estimate is None and self._window_size == current_window_size:
             self._output_token_estimate = _output_token_estimate
         return _output_token_estimate
 
@@ -231,9 +222,9 @@ class SafeLiteLLM(ListwiseRankLLM):
     def create_prompt(
         self, result: Result, rank_start: int, rank_end: int
     ) -> tuple[list[dict[str, str]], int]:
-        max_length = self._max_passage_words
+        current_window_size = rank_end - rank_start
 
-        while True:
+        def render_prompt(max_length: int) -> tuple[list[dict[str, str]], int]:
             prompt = self._inference_handler.generate_prompt(
                 result=result,
                 rank_start=rank_start,
@@ -242,17 +233,9 @@ class SafeLiteLLM(ListwiseRankLLM):
                 num_fewshot_examples=self._num_few_shot_examples,
                 fewshot_examples=self._examples,
             )
-            num_tokens = self.get_num_tokens(prompt)
-            if num_tokens <= self.max_tokens() - self.num_output_tokens():
-                break
-            else:
-                max_length -= max(
-                    1,
-                    (num_tokens - self.max_tokens() + self.num_output_tokens())
-                    // ((rank_end - rank_start) * 4),
-                )
+            return prompt, self.get_num_tokens(prompt)
 
-        return prompt, num_tokens
+        return self.fit_prompt_to_context(render_prompt, current_window_size)
 
     def get_num_tokens(self, prompt: str | list[dict[str, str]]) -> int:
         if isinstance(prompt, list):

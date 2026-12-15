@@ -1,3 +1,4 @@
+import os
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -175,18 +176,16 @@ class Reranker:
                 parents=True, exist_ok=True
             )
         if not invocations_history_file:
-            Path(
-                f"{inference_invocations_history_dirname}/{retrieval_method_name}/"
-            ).mkdir(parents=True, exist_ok=True)
+            Path(f"{inference_invocations_history_dirname}/{retrieval_method_name}/").mkdir(
+                parents=True, exist_ok=True
+            )
 
         # TREC output: use provided path or computed default
         if output_trec_file:
             Path(output_trec_file).parent.mkdir(parents=True, exist_ok=True)
             result_file_name = output_trec_file
         else:
-            result_file_name = (
-                f"{rerank_results_dirname}/{retrieval_method_name}/{name}.txt"
-            )
+            result_file_name = f"{rerank_results_dirname}/{retrieval_method_name}/{name}.txt"
         writer.write_in_trec_eval_format(result_file_name)
 
         # JSONL output: use provided path or computed default
@@ -320,9 +319,7 @@ class Reranker:
                 max_passage_words=max_passage_words,
                 sampling_kwargs=sampling_kwargs,
             )
-        elif base_url and (
-            kwargs.get("pointwise_vllm") or kwargs.get("pointwise_qwen3_vllm")
-        ):
+        elif base_url and (kwargs.get("pointwise_vllm") or kwargs.get("pointwise_qwen3_vllm")):
             from rank_llm.rerank.pointwise.pointwise_vllm import PointwiseVLLM
 
             keys_and_defaults = [
@@ -335,6 +332,9 @@ class Reranker:
                 ("max_concurrent_llm_calls", None),
                 ("disable_thinking_extra_body", True),
                 ("max_passage_words", 300),
+                # Answer tokens; None = the template's output_tokens, else yes/no.
+                ("positive_tokens", None),
+                ("negative_tokens", None),
             ]
             (
                 prompt_template_path,
@@ -343,6 +343,8 @@ class Reranker:
                 max_concurrent_llm_calls,
                 disable_thinking_extra_body,
                 max_passage_words,
+                positive_tokens,
+                negative_tokens,
             ) = extract_kwargs(keys_and_defaults, **kwargs)
 
             model_coordinator = PointwiseVLLM(
@@ -354,6 +356,8 @@ class Reranker:
                 max_concurrent_llm_calls=max_concurrent_llm_calls,
                 disable_thinking_extra_body=disable_thinking_extra_body,
                 max_passage_words=max_passage_words,
+                positive_tokens=positive_tokens,
+                negative_tokens=negative_tokens,
             )
         elif base_url and kwargs.get("listwise_vllm_with_openai_sdk"):
             rest = {k: v for k, v in kwargs.items() if k != "base_url"}
@@ -455,7 +459,7 @@ class Reranker:
             # using monot5
             from rank_llm.rerank.pointwise.monot5 import MonoT5
 
-            print(f"Loading {model_path} ...")
+            print(f"Loading {model_path}...")
 
             model_full_paths = {"monot5": "castorini/monot5-3b-msmarco-10k"}
 
@@ -481,9 +485,7 @@ class Reranker:
 
             model_coordinator = MonoT5(
                 model=(
-                    model_full_paths[model_path]
-                    if model_path in model_full_paths
-                    else model_path
+                    model_full_paths[model_path] if model_path in model_full_paths else model_path
                 ),
                 prompt_template_path=prompt_template_path,
                 context_size=context_size,
@@ -503,7 +505,7 @@ class Reranker:
             keys_and_defaults = [
                 (
                     "prompt_template_path",
-                    "src/rank_llm/rerank/prompt_templates/monoelectra_template.yaml",
+                    (TEMPLATES / "monoelectra_template.yaml"),
                 ),
                 ("context_size", 512),
                 ("device", "cuda"),
@@ -553,9 +555,7 @@ class Reranker:
 
             model_coordinator = DuoT5(
                 model=(
-                    model_full_paths[model_path]
-                    if model_path in model_full_paths
-                    else model_path
+                    model_full_paths[model_path] if model_path in model_full_paths else model_path
                 ),
                 prompt_template_path=prompt_template_path,
                 context_size=context_size,
@@ -634,6 +634,16 @@ class Reranker:
                 batch_size=batch_size,
             )
             print(f"Completed loading {model_path}")
+        elif "gaggle-reranker" in model_path.lower():
+            from rank_llm.rerank.pointwise.gaggle_reranker import GaggleReranker
+
+            model_coordinator = GaggleReranker(
+                model=model_path,
+                prompt_template_path=kwargs.get("prompt_template_path")
+                or TEMPLATES / "gaggle_template.yaml",
+                device=kwargs.get("device", "cuda"),
+                batch_size=kwargs.get("batch_size", 16),
+            )
         elif "jina-reranker" in model_path.lower():
             from rank_llm.rerank.pointwise.jina_reranker import JinaReranker
 
@@ -735,6 +745,7 @@ def _create_rank_listwise_os_llm_coordinator(
         ("batch_size", 32),
         ("base_url", None),
         ("max_passage_words", 300),
+        ("sampling_kwargs", None),
     ]
     [
         context_size,
@@ -754,14 +765,11 @@ def _create_rank_listwise_os_llm_coordinator(
         batch_size,
         _ignored_base_url,
         max_passage_words,
+        sampling_kwargs,
     ] = extract_kwargs(keys_and_defaults, **kwargs)
 
     return RankListwiseOSLLM(
-        model=(
-            model_full_paths[model_path]
-            if model_path in model_full_paths
-            else model_path
-        ),
+        model=(model_full_paths[model_path] if model_path in model_full_paths else model_path),
         name=model_path,
         context_size=context_size,
         prompt_template_path=prompt_template_path,
@@ -780,6 +788,7 @@ def _create_rank_listwise_os_llm_coordinator(
         batch_size=batch_size,
         base_url=base_url,
         max_passage_words=max_passage_words,
+        sampling_kwargs=sampling_kwargs,
     )
 
 
@@ -798,11 +807,10 @@ def extract_kwargs(
         value = kwargs.get(key, None)
         if value is None:
             value = default
-        if (
-            value is not None
-            and default is not None
-            and not isinstance(value, type(default))
-        ):
+        # Paths such as prompt_template_path may be given as str or os.PathLike,
+        # the same types RankLLM accepts.
+        expected_type = str | os.PathLike if isinstance(default, os.PathLike) else type(default)
+        if value is not None and default is not None and not isinstance(value, expected_type):
             raise ValueError(
                 f"Provided kwarg for {key} must be of type {type(default).__name__}, got {type(value).__name__}"
             )

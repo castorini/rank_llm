@@ -62,9 +62,7 @@ class TestCLIView(unittest.TestCase):
                 with contextlib.redirect_stdout(stdout):
                     exit_code = main(["--output", "json", "view", str(path)])
                 self.assertEqual(exit_code, 5)
-                self.assertEqual(
-                    json.loads(stdout.getvalue())["status"], "validation_error"
-                )
+                self.assertEqual(json.loads(stdout.getvalue())["status"], "validation_error")
 
     def test_view_empty_writer_outputs_show_zero_records(self):
         for method, extension, artifact_type, expected_summary in (
@@ -125,9 +123,7 @@ class TestCLIView(unittest.TestCase):
                 with contextlib.redirect_stdout(stdout):
                     exit_code = main(["--output", "json", "view", str(path)])
                 self.assertEqual(exit_code, 5)
-                self.assertEqual(
-                    json.loads(stdout.getvalue())["status"], "validation_error"
-                )
+                self.assertEqual(json.loads(stdout.getvalue())["status"], "validation_error")
 
     def test_view_detects_rerank_output(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -168,9 +164,7 @@ class TestCLIView(unittest.TestCase):
                 exit_code = main(["--output", "json", "view", str(path)])
         self.assertEqual(exit_code, 0)
         payload = json.loads(stdout.getvalue())
-        self.assertEqual(
-            payload["artifacts"][0]["value"]["artifact_type"], "trec-output"
-        )
+        self.assertEqual(payload["artifacts"][0]["value"]["artifact_type"], "trec-output")
 
     def test_view_detects_invocations_history(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -206,9 +200,7 @@ class TestCLIView(unittest.TestCase):
                 exit_code = main(["--output", "json", "view", str(path)])
             self.assertEqual(exit_code, 0)
             summary = json.loads(stdout.getvalue())["artifacts"][0]["value"]
-            self.assertEqual(
-                summary["summary"], {"record_count": 1, "invocation_total": 1}
-            )
+            self.assertEqual(summary["summary"], {"record_count": 1, "invocation_total": 1})
             self.assertEqual(summary["sampled_records"], records)
 
     def test_view_renders_text_summary(self):
