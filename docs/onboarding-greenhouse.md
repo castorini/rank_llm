@@ -150,13 +150,14 @@ If you have any questions, look at previous pull requests for examples.
 
 | Gaggle DL19 | Frequency |
 |-------------|-----------|
-| 0.7552      | 2         |
+| 0.7552      | 3         |
 
 | Gaggle TREC-COVID | Frequency |
 |-------------------|-----------|
-| 0.8563            | 2         |
+| 0.8563            | 3         |
 
 ### Entries
 
 + Results reproduced by [@MankyDanky](https://github.com/MankyDanky) on 2026-10-19 using a Modal A100.
 + Results reproduced by [@tanvirsarao](https://github.com/tanvirsarao) on 2026-11-20 using a Modal A100.
++ Results reproduced by [@phl-blu](https://github.com/phl-blu) on 2026-12-15 using a Modal A100.
