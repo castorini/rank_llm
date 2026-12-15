@@ -32,11 +32,7 @@ def _locale_open(encoding):
 def _result(index):
     return Result(
         query=Query(text=f"中文查询 {index} 🐈", qid=f"查询{index}"),
-        candidates=[
-            Candidate(
-                docid=f"文档{index}", score=1.0, doc={"contents": "中文 résumé 🚀"}
-            )
-        ],
+        candidates=[Candidate(docid=f"文档{index}", score=1.0, doc={"contents": "中文 résumé 🚀"})],
         invocations_history=[
             InferenceInvocation(
                 prompt="中文资料 🧪 [1] 文档 [2] 文档",
@@ -114,22 +110,21 @@ class TestUTF8Artifacts(unittest.TestCase):
                     "write_inference_invocations_history",
                     {
                         "query": asdict(_result(1).query),
-                        "invocations_history": [
-                            asdict(_result(1).invocations_history[0])
-                        ],
+                        "invocations_history": [asdict(_result(1).invocations_history[0])],
                     },
                 ),
             ):
                 with self.subTest(encoding=encoding, method=method):
                     path = self.root / "existing.json"
-                    path.write_text(
-                        json.dumps([record], ensure_ascii=False), encoding="utf-8"
-                    )
+                    path.write_text(json.dumps([record], ensure_ascii=False), encoding="utf-8")
                     with _locale_open(encoding):
                         getattr(DataWriter(_result(2), append=True), method)(str(path))
                     records = json.loads(path.read_text(encoding="utf-8"))
                     self.assertEqual(records[0], record)
-                    self.assertEqual(records[1]["query"], asdict(_result(2).query))
+                    expected = _result(2).query
+                    self.assertEqual(
+                        records[1]["query"], {"text": expected.text, "qid": expected.qid}
+                    )
 
     def test_public_request_reader_uses_utf8(self):
         record = _request_record(_result(1))
@@ -138,9 +133,7 @@ class TestUTF8Artifacts(unittest.TestCase):
                 with self.subTest(encoding=encoding, extension=extension):
                     path = self.root / f"requests.{extension}"
                     data = [record] if extension == "json" else record
-                    path.write_text(
-                        json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8"
-                    )
+                    path.write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")
                     with _locale_open(encoding):
                         requests = read_requests_from_file(str(path))
                     self.assertEqual(requests[0].query, _result(1).query)
@@ -165,9 +158,7 @@ class TestUTF8Artifacts(unittest.TestCase):
     def test_cached_retrieval_uses_utf8(self):
         record = _request_record(_result(1))
         jsonl = self.root / "cached.jsonl"
-        jsonl.write_text(
-            json.dumps(record, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
+        jsonl.write_text(json.dumps(record, ensure_ascii=False) + "\n", encoding="utf-8")
         custom = self.root / "CUSTOM_INDEX" / "retrieve_results_test_top1.json"
         custom.parent.mkdir()
         custom.write_text(json.dumps([record], ensure_ascii=False), encoding="utf-8")
@@ -175,9 +166,7 @@ class TestUTF8Artifacts(unittest.TestCase):
             for route in ("local", "downloaded", "custom"):
                 with self.subTest(encoding=encoding, route=route):
                     retriever = Retriever(
-                        RetrievalMode.CUSTOM
-                        if route == "custom"
-                        else RetrievalMode.DATASET,
+                        RetrievalMode.CUSTOM if route == "custom" else RetrievalMode.DATASET,
                         dataset="test",
                         retrieval_method=RetrievalMethod.CUSTOM_INDEX
                         if route == "custom"
@@ -192,9 +181,7 @@ class TestUTF8Artifacts(unittest.TestCase):
                         patch.object(
                             Retriever,
                             "_get_file_with_highest_k",
-                            return_value=(str(jsonl), 1)
-                            if route == "local"
-                            else (None, -1),
+                            return_value=(str(jsonl), 1) if route == "local" else (None, -1),
                         ),
                         patch(
                             "rank_llm.retrieve.retriever.download_cached_hits",

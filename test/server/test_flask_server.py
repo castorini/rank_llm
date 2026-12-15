@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from rank_llm.api.server import create_app
+from rank_llm.server.flask.api import create_app
 
 # Needs Pyserini API to be active at 8081
 
@@ -14,7 +14,9 @@ from rank_llm.api.server import create_app
 
 
 class TestAPI(unittest.TestCase):
-    BASE_URL = "http://localhost:8082/api/model/{model_name}/index/{index_name}/{anserini_host_addr}"
+    BASE_URL = (
+        "http://localhost:8082/api/model/{model_name}/index/{index_name}/{anserini_host_addr}"
+    )
 
     def setUp(self):
         # rank zephyr mock

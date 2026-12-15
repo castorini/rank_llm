@@ -48,6 +48,7 @@ sys.path.append(parent)
 
 from rank_llm.analysis.response_analysis import ResponseAnalyzer
 from rank_llm.data import DataWriter, Request, Result
+from rank_llm.demo._rerank_args import parse_args_with_rank_range
 from rank_llm.evaluation.trec_eval import EvalFunction
 from rank_llm.rerank import Reranker
 from rank_llm.rerank.listwise import RankListwiseOSLLM
@@ -80,11 +81,7 @@ async def rerank_requests_concurrently(
     requests: list[Request],
     **kwargs,
 ) -> list[Result]:
-    return list(
-        await asyncio.gather(
-            *(reranker.rerank_async(req, **kwargs) for req in requests)
-        )
-    )
+    return list(await asyncio.gather(*(reranker.rerank_async(req, **kwargs) for req in requests)))
 
 
 def load_sampling_kw_dict(args: argparse.Namespace) -> dict[str, Any]:
@@ -108,9 +105,7 @@ def load_sampling_kw_dict(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(
-        description="Async listwise reranking demo with a vLLM server."
-    )
+    p = argparse.ArgumentParser(description="Async listwise reranking demo with a vLLM server.")
     p.add_argument(
         "--dataset",
         default="dl19",
@@ -120,7 +115,7 @@ def main() -> None:
         "--k",
         type=int,
         default=100,
-        help="Top-k passages per query from first-stage retrieval (default: 100).",
+        help="Retrieval depth and default reranking end index (default: 100).",
     )
     p.add_argument(
         "--base-url",
@@ -156,8 +151,7 @@ def main() -> None:
     p.add_argument(
         "--output-dir",
         default=None,
-        help="Output directory. When set, outputs go to "
-        "{output_dir}/{model_tag}/{dataset}/.",
+        help="Output directory. When set, outputs go to {output_dir}/{model_tag}/{dataset}/.",
     )
     p.add_argument(
         "--skip-eval",
@@ -190,7 +184,7 @@ def main() -> None:
         default=None,
         help="Same fields as sampling-json-file, as an inline JSON object string.",
     )
-    args = p.parse_args()
+    args = parse_args_with_rank_range(p)
 
     requests = Retriever.from_dataset_with_prebuilt_index(args.dataset, k=args.k)
     if args.num_queries is not None:
@@ -219,12 +213,15 @@ def main() -> None:
         sampling_kwargs=load_sampling_kw_dict(args) or None,
     )
     reranker = Reranker(coordinator)
-    kwargs = {"populate_invocations_history": True}
+    kwargs = {
+        "populate_invocations_history": True,
+        "rank_start": args.rank_start,
+        "rank_end": args.rank_end,
+        "top_k_retrieve": args.k,
+    }
 
     print(f"\n--- Async concurrent reranking ({len(requests)} queries) ---")
-    rerank_results = asyncio.run(
-        rerank_requests_concurrently(reranker, requests, **kwargs)
-    )
+    rerank_results = asyncio.run(rerank_requests_concurrently(reranker, requests, **kwargs))
     print(f"Reranked {len(rerank_results)} results.")
     _print_sample(rerank_results)
 

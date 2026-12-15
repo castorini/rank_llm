@@ -23,9 +23,7 @@ okish_str = "\033[94m[OKish]\033[0m"
 
 
 def run_command(cmd):
-    process = subprocess.Popen(
-        cmd.split(), stdout=subprocess.PIPE, stderr=subprocess.PIPE
-    )
+    process = subprocess.Popen(cmd.split(), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     stdout, stderr = process.communicate()
     stdout = stdout.decode("utf-8")
     stderr = stderr.decode("utf-8")
@@ -34,7 +32,7 @@ def run_command(cmd):
 
 
 def run_eval_and_return_metric(metric, eval_key, defs, runfile):
-    eval_cmd = f"python -m rank_llm.eval.trec_eval {defs} {eval_key} {runfile}"
+    eval_cmd = f"python -m pyserini.eval.trec_eval {defs} {eval_key} {runfile}"
     eval_stdout, eval_stderr = run_command(eval_cmd)
 
     for line in eval_stdout.split("\n"):

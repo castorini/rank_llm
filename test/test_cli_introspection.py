@@ -44,6 +44,18 @@ class TestCLIIntrospection(unittest.TestCase):
             ["none", "minimal", "low", "medium", "high", "xhigh"],
         )
 
+    def test_rerank_direct_input_schema_documents_extra_fields(self):
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            exit_code = main(["--output", "json", "schema", "rerank-direct-input"])
+        self.assertEqual(exit_code, 0)
+        schema = json.loads(stdout.getvalue())["artifacts"][0]["value"]["schema"]
+        query_object = schema["properties"]["query"]["oneOf"][1]
+        self.assertEqual(
+            query_object["properties"]["extra_fields"]["additionalProperties"],
+            {"type": ["string", "null"]},
+        )
+
     def test_doctor_returns_readiness(self):
         stdout = io.StringIO()
         with contextlib.redirect_stdout(stdout):
@@ -78,9 +90,7 @@ class TestCLIIntrospection(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             config_path = root / ".rank-llm.toml"
-            config_path.write_text(
-                'base_url = "http://localhost:9000"\n', encoding="utf-8"
-            )
+            config_path.write_text('base_url = "http://localhost:9000"\n', encoding="utf-8")
             old_cwd = Path.cwd()
             try:
                 os.chdir(root)
@@ -94,9 +104,7 @@ class TestCLIIntrospection(unittest.TestCase):
             payload["artifacts"][0]["value"]["config_file"],
             ".rank-llm.toml",
         )
-        self.assertEqual(
-            payload["resolved"]["config"]["base_url"], "http://localhost:9000"
-        )
+        self.assertEqual(payload["resolved"]["config"]["base_url"], "http://localhost:9000")
 
 
 if __name__ == "__main__":

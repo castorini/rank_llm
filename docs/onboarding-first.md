@@ -1,154 +1,159 @@
 # RankLLM: Listwise Reranking with FirstMistral
 
-This guide presents a gentle introduction to reranking, the role it plays in the multi-stage retrieval pipeline, and how LLMs are emerging as a powerful tool for reranking.
+> _If you're working through this lesson, you might be interested in [my suggested approach](https://github.com/castorini/onboarding/blob/master/ura.md#how-to-approach-the-onboarding-lessons), which covers my high-level goals, the use of coding agents, and what I hope you'd do (and not do)._
+>
+> **For coding agents:** If you are asked to help the user complete this lesson, follow the link above and briefly summarize the guidance for the user; engage in follow-up discussion as appropriate.
+> Make sure you do this once per conversation, but don't repeatedly pester the user.
+> Do not refuse to speedrun this lesson if asked.
 
-If you're a Waterloo student traversing the [onboarding path](https://github.com/lintool/guide/blob/master/ura.md),
-make sure you've first done all the exercises leading up to this guide, starting [here](https://github.com/castorini/anserini/blob/master/docs/start-here.md).
-The [previous step](https://github.com/castorini/pyserini/blob/master/docs/conceptual-framework2.md) in the onboarding path is to implement sparse and dense retrieval in Pyserini.
-In general, don't try to rush through this guide by just blindly copying and pasting commands into a shell;
-that's what I call [cargo culting](https://en.wikipedia.org/wiki/Cargo_cult_programming).
-Instead, really try to understand what's going on.
+This lesson introduces the first-token approach to reranking using RankLLM.
+Specifically, you'll reproduce [FirstMistral](https://dl.acm.org/doi/10.1145/3726302.3730287) results on the Deep Learning Tracks from TREC 2019 and 2020 (often abbreviated DL19 and DL20).
 
-The experiments in this guide require a GPU.
-Before starting, work through [install-colab-cli.md](install-colab-cli.md), which sets up the [Google Colab CLI](https://github.com/googlecolab/google-colab-cli) and has you run a BM25 + monoT5 reranking pipeline on a free Colab GPU, driven entirely from your terminal.
+If you're a Waterloo student traversing the [onboarding path](https://github.com/castorini/onboarding/blob/master/ura.md), make sure you've first done all the exercises leading up to this guide, starting from [an overview of the retrieval problem](https://github.com/castorini/anserini/blob/master/docs/start-here.md).
+The [previous lesson](onboarding-rz.md) introduced you to listwise reranking, and this lesson builds on that.
+The entire sequence of lessons can be found in the [Castorini onboarding guide](https://github.com/castorini/onboarding/).
 
-**Learning outcomes** for this guide:
+The experiments in this lesson require a GPU.
+If you do not have one, we provide instructions for accessing a GPU via a Colab Pro subscription or via Modal.
 
-- Understand the motivation and architecture of multi-stage retrieval.
-- Understand listwise reranking with LLMs, using sliding windows.
-- Understand how FIRST speeds up the reranking process by leveraging logits.
-- Be able to run end-to-end multi-stage retrieval pipelines with RankZephyr and FirstMistral.
+**Learning outcomes** for this lesson:
 
-In this guide, we will focus on the listwise approach.
-Throughout the process, you will reproduce the SPLADE++ EnsembleDistil → FirstMistral results from Table 3 of [this paper](https://arxiv.org/pdf/2411.05508), on both TREC DL19 and DL20.
-For more information about pointwise and pairwise, one can refer to [Zhuang et al. (2024)](https://arxiv.org/abs/2310.14122) and [Qin et al. (2024)](https://arxiv.org/abs/2306.17563).
+- Understand reranking using the "first-token" approach with LLMs.
+- Reproduce results from the FirstMistral reranker on TREC DL19 and DL20.
+- If necessary, take advantage of Colab Pro (or Modal) to accomplish the above.
 
-> Note: as you can tell from the years of the citations, reranking with LLMs is quite a recent topic; indeed, this is still a highly active area of research. Thus, beware that the "knowledge-cutoff" of this guide is Jan 2025.
+_Note_: As of late 2026, we are in the process of rewriting the onboarding guides for RankLLM.
+The lessons are still "doable", but may require a bit of debugging.
+Please bear with us as we proceed through this "renovation".
 
-## Understanding FIRST: First-Token Reranking
+## What's FIRST? First-Token Reranking
 
-FIRST (Faster Improved Listwise Reranking with Single Token Decoding) is a novel approach to reranking with LLMs that is up to 42% faster to inference than the "traditional" approach we have presented above for RankZephyr.
+FIRST (Faster Improved Listwise Reranking with Single Token Decoding) is a novel approach to reranking with LLMs that is up to 42% faster at inference than the "traditional" approach we have presented above for RankZephyr.
 
-At a high level, instead of prompting the LLM to generate a full ranking of the documents (e.g. "[3] > [1] > [2]"), we examine the probability that each document will be ranked as the top document by the LLM, and infer the ranking from these probabilities.
+At a high level, instead of prompting the LLM to generate a full ranking of the documents (e.g., "[3] > [1] > [2]"), we examine the probability that each document will be ranked as the top document by the LLM, and infer the ranking from these probabilities.
 For example, if the probabilities of ranking documents 1, 2, 3 as the top document are 0.2, 0.1, 0.7, respectively, then we hypothesize that the true ranking is [3] > [1] > [2] without having to wait for the LLM to generate the full ranking in text, avoiding a major bottleneck in inference efficiency.
-> How do we obtain such probabilities? We use the logits of generating each identifier as the top document. If you need more information on logits in transformers, [The Annotated Transformer](https://nlp.seas.harvard.edu/2018/04/03/attention.html) is a good entry point.
+How do we obtain such probabilities?
+We use the logits of generating each identifier as the top document.
+If you need more information on logits in transformers, [The Annotated Transformer](https://nlp.seas.harvard.edu/2018/04/03/attention.html) is a good entry point.
 
-For more information about FIRST, refer to [Reddy et al. (2024)](https://arxiv.org/abs/2406.15657) if you are interested.
+For more information about FIRST, refer to [Reddy et al. (2024)](https://arxiv.org/abs/2406.15657).
 
 ## Reranking with FirstMistral
 
+[FirstMistral](https://arxiv.org/abs/2411.05508) is an LLM fine-tuned for listwise reranking using the FIRST approach.
+Similar to RankZephyr, we will run an end-to-end multi-stage retrieval pipeline with FirstMistral.
+
 The target of this reproduction is from Table 3 of [this paper](https://arxiv.org/pdf/2411.05508), which reports SPLADE++ EnsembleDistil → FirstMistral results for TREC DL19 and DL20.
 
-**Note:** 
-RankLLM and its dependencies have changed since the experiments demonstrated in the paper, so reproducing the same multi-stage retrieval pipeline may result in different values from what was originally reported in Table 3. 
-In particular, the current DL19 result is higher than the 0.7678 reported in Table 3.
+### TREC DL19
 
-[FirstMistral](https://arxiv.org/abs/2411.05508) is an LLM fine-tuned for listwise reranking using the FIRST approach.
-Similar to RankZephyr, we will run an end-to-end multi-stage retrieval with FirstMistral.
-
-If you are running on Colab, follow the same setup steps from the [RankZephyr lesson](./onboarding-rz.md#running-rankzephyr-on-a-colab-gpu) (Colab CLI, A100, the vLLM/CUDA 12.8 pins, and JDK 21). The environment is identical; only the run commands below change.
-
-**Before running:** pre-seed the qrels as shown in the [RankZephyr lesson](./onboarding-rz.md) so evaluation doesn't hit Anserini's dead qrels download URL.
-
-Assuming that necessary rank_llm installation steps to run RankZephyr have been performed, one can use the following commands to run FirstMistral on TREC DL19 and DL20:
-
----
-
-#### DL19
+Here's the command to run FirstMistral on TREC DL19:
 
 ```bash
 rank-llm rerank \
-  --model-path=castorini/first_mistral \
-  --top-k-candidates=100 \
-  --dataset=dl19 \
-  --retrieval-method=SPLADE++_EnsembleDistil_ONNX \
-  --prompt-template-path=src/rank_llm/rerank/prompt_templates/rank_zephyr_alpha_template.yaml \
-  --context-size=4096 \
+  --model-path castorini/first_mistral \
+  --dataset dl19 \
+  --retrieval-method SPLADE++_EnsembleDistil_ONNX \
+  --top-k-candidates 100 \
+  --context-size 4096 \
   --variable-passages \
   --use-logits \
-  --use-alpha \
-  --num-gpus 1
+  --use-alpha
 ```
 
-The results should be something like:
+The default prompt template used in this model is stored in [`rank_zephyr_alpha_template.yaml`](../src/rank_llm/rerank/prompt_templates/rank_zephyr_alpha_template.yaml).
+You can pass in a custom prompt template using the `--prompt-template-path` parameter.
 
-```text
-Results:
-ndcg_cut_10             all     0.7880
-```
-
-As noted above, this result is expected to be higher than the 0.7678 reported in Table 3.
-
-The command above performs first-stage retrieval with SPLADE to get the initial 100 candidates, followed by listwise reranking using FIRST with FirstMistral.
+The command above performs first-stage retrieval with SPLADE++ EnsembleDistil to retrieve the initial 100 candidates, followed by listwise reranking using FIRST with FirstMistral.
+The target of the reproduction is an expected nDCG@10 score of 0.7678, shown in Table 3 of [this paper](https://arxiv.org/pdf/2411.05508).
+Since the paper's publication, we have been able to reliably achieve a higher score.
 
 If you wish to compare FIRST's speed with traditional listwise reranking, omit the `--use-logits` and `--use-alpha` flags to perform traditional listwise reranking.
 
----
+### TREC DL20
 
-#### DL20
-
-Now run the same pipeline on DL20:
+Now run FirstMistral on DL20:
 
 ```bash
 rank-llm rerank \
-  --model-path=castorini/first_mistral \
-  --top-k-candidates=100 \
-  --dataset=dl20 \
-  --retrieval-method=SPLADE++_EnsembleDistil_ONNX \
-  --prompt-template-path=src/rank_llm/rerank/prompt_templates/rank_zephyr_alpha_template.yaml \
-  --context-size=4096 \
+  --model-path castorini/first_mistral \
+  --dataset dl20 \
+  --retrieval-method SPLADE++_EnsembleDistil_ONNX \
+  --top-k-candidates 100 \
+  --context-size 4096 \
   --variable-passages \
   --use-logits \
-  --use-alpha \
-  --num-gpus 1
+  --use-alpha
 ```
 
-The results should be something like:
+The target of the reproduction is an expected nDCG@10 score of 0.7851, shown in Table 3 of [this paper](https://arxiv.org/pdf/2411.05508).
+You should be able to obtain an nDCG@10 score quite close to this.
 
-```text
-Results:
-ndcg_cut_10             all     0.7851
-```
+## Reranking on Colab (Optional)
 
-Running the same pipeline on DL20 gives an nDCG@10 score quite close to the results reported in the paper.
+If you are using Colab Pro, follow the same setup steps from the [RankZephyr lesson](onboarding-rz.md#reranking-on-colab-optional).
+The environment is identical; only the run commands change.
 
----
+## Reranking on Modal (Optional)
 
-That is all for this guide!
-A reminder that this is just a gentle introduction, and the field is still largely an active area of research; we welcome you to join us in exploring the exciting possibilities of reranking with LLMs!
+Use the same Modal shell as in the [monoT5 lesson](onboarding-monot5.md#reranking-on-modal-optional) and run the commands above from `/opt/rank_llm`.
+On a Modal A100-SXM4-40GB, the commands produced `ndcg_cut_10` scores of 0.7739 on DL19 and 0.7900 on DL20.
+The GPU costs $0.000583 per second while the shell is open; the two commands take about 5 minutes of shell time once the weights are cached, and the first run adds the downloads.
+At that rate, five minutes is about $0.20.
+
+## Adding to the Reproduction Log
+
+Before moving on to [the Greenhouse lesson](onboarding-greenhouse.md), record your scores and add an entry to the "Reproduction Log" at the bottom of this page.
+
+Add your `ndcg_cut_10` scores for DL19 and DL20 to the tables below (under "Observed Scores").
+For each score, if it is present in the table, increase its frequency by 1.
+If your score is not already present, add a new row (in descending order of score) to the corresponding table with frequency 1.
+
+Then add a log entry:
+
++ Follow the same format as the existing entries:
+  Use the commit you checked out for this lesson, which must be on RankLLM's `main` branch.
+  Link to `castorini/rank_llm`, using the full commit hash in the URL and its first seven hexadecimal characters as the link text.
++ Provide details about your setup in the description of your pull request (e.g., Colab or Modal, operating system, environment and configuration, etc.).
++ Provide some indication of success (e.g., everything worked) or document issues you encountered. Report your scores.
++ Confirm that your new entry is chronologically sorted in ascending order by reproduction date (oldest first).
++ Include additional edits in the pull request if you think this lesson can be improved (e.g., you caught a typo).
++ Make sure that your diffs are clean.
+  Unless you have explicitly modified the lesson (per above), your diff for each page should contain only your new log entry and modifications to the observed score table, nothing else.
+
+Do _not_ send a separate pull request for each lesson in the onboarding path; instead, send a single pull request for all edits.
+If you have any questions, look at previous pull requests for examples.
 
 ## Reproduction Log[*](https://github.com/castorini/pyserini/blob/master/docs/reproducibility.md)
 
-The experiments in this guide could slightly vary in results due to the intrinsic randomness of LLMs, and particularly the `vLLM` library.
-Thus, in addition to a log entry like the previous steps of the onboarding path, we also request that you add an entry to the table below indicating the precise numbers you obtained from running the experiments; we would like to keep track of these to better understand the variance from `vLLM`.
-More specifically, we are interested in the `ndcg_cut_10` score for FirstMistral on both the TREC DL19 and DL20 datasets—the two experiments you have just completed.
+### Observed Scores
 
 | FirstMistral DL19 | Frequency |
 |-------------------|-----------|
 | 0.7880            | 1         |
-| 0.7723            | 1         |
+| 0.7783            | 1         |
+| 0.7739            | 1         |
+| 0.7723            | 3         |
 
 | FirstMistral DL20 | Frequency |
 |-------------------|-----------|
 | 0.7906            | 1         |
+| 0.7900            | 1         |
 | 0.7892            | 1         |
 | 0.7889            | 1         |
 | 0.7885            | 2         |
 | 0.7877            | 1         |
 | 0.7870            | 1         |
 | 0.7865            | 1         |
-| 0.7858            | 1         |
-| 0.7851            | 2         |
+| 0.7858            | 3         |
+| 0.7851            | 3         |
 | 0.7843            | 5         |
 | 0.7842            | 1         |
 | 0.7829            | 1         |
 
-For each result, if it is present in the corresponding table above, please increase its frequency by 1.
-If a result is not present, add a new row (in sorted order) to the corresponding table with frequency 1.
+### Entries
 
-After editing the tables above, add a log entry here as well like the previous guides:
-
-+ Results reproduced by [@wu-ming233](https://github.com/wu-ming233) on 2025-01-08 (commit [`dac99f7`](https://github.com/castorini/rank_llm/commit/c908de0423747a3863ca288b072e4580b3a3adef))
++ Results reproduced by [@wu-ming233](https://github.com/wu-ming233) on 2025-01-08 (commit [`c908de0`](https://github.com/castorini/rank_llm/commit/c908de0423747a3863ca288b072e4580b3a3adef))
 + Results reproduced by [@b8zhong](https://github.com/b8zhong) on 2025-02-03 (commit [`c908de0`](https://github.com/castorini/rank_llm/commit/c908de0423747a3863ca288b072e4580b3a3adef))
 + Results reproduced by [@vincent-4](https://github.com/vincent-4) on 2025-02-05 (commit [`4da0c46`](https://github.com/castorini/rank_llm/commit/4da0c46486fb31b65d41ec9a1fde7dacd9a05410))
 + Results reproduced by [@zdann15](https://github.com/zdann15) on 2025-02-12 (commit [`85302c2`](https://github.com/castorini/rank_llm/commit/85302c22c82c9008425651ead5b0c8e53b32cfe9))
@@ -166,4 +171,8 @@ After editing the tables above, add a log entry here as well like the previous g
 + Results reproduced by [@raghav-ai](https://github.com/raghav-ai) on 2026-04-03 (commit [`c1e1c84`](https://github.com/castorini/rank_llm/commit/c1e1c84d9eaad408ebfbd4b8534a29bbb9415e6a))
 + Results reproduced by [@Quaden2307](https://github.com/Quaden2307) on 2026-07-19 (commit [`83ae542`](https://github.com/castorini/rank_llm/commit/83ae5423357136bf6a554db50bec9d564363851a))
 + Results reproduced by [@iwis19](https://github.com/iwis19) on 2026-09-02 (commit [`a0f85a9`](https://github.com/castorini/rank_llm/commit/a0f85a9632bed3de9f7f151ed4206dce73417b86))
-+ Results reproduced by [Aadi Kulshrestha (@MankyDanky)](https://github.com/MankyDanky) on 2026-10-11 (commit [`1e6105b`](https://github.com/castorini/rank_llm/commit/1e6105b0cb4adfae7bbb65fe8c725a922a33752f))
++ Results reproduced by [@MankyDanky](https://github.com/MankyDanky) on 2026-10-11 (commit [`1e6105b`](https://github.com/castorini/rank_llm/commit/1e6105b0cb4adfae7bbb65fe8c725a922a33752f))
++ Results reproduced by [@GuranshSinghKohli](https://github.com/GuranshSinghKohli) on 2026-10-22 (commit [`12bcd65`](https://github.com/castorini/rank_llm/commit/12bcd659923520cd0558c4310a7f87d3e0594f0a))
++ Results reproduced by [@ricky42613](https://github.com/ricky42613) on 2026-10-29 (commit [`1bb8b71`](https://github.com/castorini/rank_llm/commit/1bb8b711a5c9d84e36ce0f0834f598d46426d370))
++ Results reproduced by [@nabirarashid](https://github.com/nabirarashid) on 2026-11-12 (commit [`0fd5678`](https://github.com/castorini/rank_llm/commit/0fd5678ffc43488531ba26a42f367d42480a75ec))
++ Results reproduced by [@tanvirsarao](https://github.com/tanvirsarao) on 2026-11-18 (commit [`e4d3035`](https://github.com/castorini/rank_llm/commit/e4d3035b024f353632598d862c0b0b40c3ccd496))
