@@ -1,9 +1,11 @@
 import unittest
 
-from rank_llm.rerank.listwise.listwise_rankllm import ListwiseRankLLM
+from rank_llm.scheduling import SlidingWindowScheduler
 
 
 class TestCountWindows(unittest.TestCase):
+    """Window counts the listwise cost estimates and progress bar rely on."""
+
     def test_incomplete_final_window_clamped_to_rank_start(self):
         """
         num_candidates=25 is not aligned with window_size=20 and stride=10.
@@ -15,12 +17,8 @@ class TestCountWindows(unittest.TestCase):
         Window 2: [0, 15)   — incomplete window of 15
         Total = 2.
         """
-        result = ListwiseRankLLM._count_windows(
-            num_candidates=25,
-            rank_start=0,
-            rank_end=100,
-            window_size=20,
-            stride=10,
+        result = SlidingWindowScheduler(window_size=20, stride=10).count_windows(
+            num_candidates=25, rank_start=0, rank_end=100
         )
         self.assertEqual(result, 2)
 
@@ -34,28 +32,20 @@ class TestCountWindows(unittest.TestCase):
         Window 2: [5, 20)   — incomplete window of 15
         Total = 2.
         """
-        result = ListwiseRankLLM._count_windows(
-            num_candidates=30,
-            rank_start=5,
-            rank_end=100,
-            window_size=20,
-            stride=10,
+        result = SlidingWindowScheduler(window_size=20, stride=10).count_windows(
+            num_candidates=30, rank_start=5, rank_end=100
         )
         self.assertEqual(result, 2)
 
     def test_single_incomplete_window(self):
         """
         num_candidates=8 < window_size=20, so the very first window is
-        already incomplete.  After one stride end goes negative and the
-        loop exits.
+        already incomplete.  It already starts at rank_start, so it is
+        the only one.
         Total = 1.
         """
-        result = ListwiseRankLLM._count_windows(
-            num_candidates=8,
-            rank_start=0,
-            rank_end=100,
-            window_size=20,
-            stride=10,
+        result = SlidingWindowScheduler(window_size=20, stride=10).count_windows(
+            num_candidates=8, rank_start=0, rank_end=100
         )
         self.assertEqual(result, 1)
 
@@ -65,15 +55,11 @@ class TestCountWindows(unittest.TestCase):
 
         Window 1: [20, 40)
         Window 2: [10, 30)
-        Window 3: [0, 20)  — prev_start_pos == rank_start, loop exits.
+        Window 3: [0, 20)  — reaches rank_start, so it is the last.
         Total = 3.
         """
-        result = ListwiseRankLLM._count_windows(
-            num_candidates=40,
-            rank_start=0,
-            rank_end=100,
-            window_size=20,
-            stride=10,
+        result = SlidingWindowScheduler(window_size=20, stride=10).count_windows(
+            num_candidates=40, rank_start=0, rank_end=100
         )
         self.assertEqual(result, 3)
 
