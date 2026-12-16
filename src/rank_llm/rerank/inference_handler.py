@@ -46,6 +46,17 @@ def compose_query_block(template_text: str, query: str, field_values: dict[str, 
     return format_section(template_text, "query_block", {"query": query, **field_values}).strip()
 
 
+def cut_to_words(text: str, max_words: int) -> str:
+    """``text`` up to the end of its ``max_words``-th word, whitespace kept as is;
+    the whole text when it has no more words than that."""
+    if max_words <= 0:
+        return ""
+    for count, word in enumerate(re.finditer(r"\S+", text), start=1):
+        if count == max_words:
+            return text[: word.end()]
+    return text
+
+
 def format_section(template_text: str, section: str, fmt_values: dict[str, Any]) -> str:
     """Substitute `fmt_values` into a template section, naming any missing placeholder."""
     try:
@@ -209,6 +220,22 @@ class BaseInferenceHandler(ABC):
         return re.sub(r"\[(\d+)\]", r"(\1)", s)
 
     def _convert_doc_to_prompt_content(self, doc: dict[str, Any], max_length: int) -> str:
+        content = self._doc_text(doc)
+        content = content.strip()
+        content = fix_text(content)
+        # For Japanese should cut by character: content = content[:int(max_length)]
+        content = " ".join(content.split()[: int(max_length)])
+
+        return self._replace_number(content)
+
+    def _convert_doc_to_raw_prompt_content(self, doc: dict[str, Any], max_length: int) -> str:
+        """The passage text as stored: no ftfy, no whitespace collapse, no
+        ``[n]`` rewrite. Only the word cap applies, and a cut keeps the
+        original whitespace up to the last word it keeps."""
+        return cut_to_words(self._doc_text(doc), int(max_length))
+
+    def _doc_text(self, doc: dict[str, Any]) -> str:
+        """The candidate's text field, prefixed with its title when it has one."""
         if "text" in doc:
             content = doc["text"]
         elif "segment" in doc:
@@ -223,12 +250,7 @@ class BaseInferenceHandler(ABC):
             content = doc["passage"]
         if "title" in doc and doc["title"]:
             content = "Title: " + doc["title"] + " " + "Content: " + content
-        content = content.strip()
-        content = fix_text(content)
-        # For Japanese should cut by character: content = content[:int(max_length)]
-        content = " ".join(content.split()[: int(max_length)])
-
-        return self._replace_number(content)
+        return content
 
     def _format_template(
         self, template_key: str, fmt_values: dict[str, str | int], verbose: bool = False

@@ -1,0 +1,21 @@
+# Decision models: a window of passages labelled P1..Pk and one question per
+# pair (q1, q2, ... in the order P1-P2, P1-P3, ..., P2-P3, ...): which of the
+# two is more relevant (O1 names the passage named first, O2 the other). Which
+# passage is named first is a seeded coin per pair. A passage's value is its
+# mean probability of being preferred.
+method: decision
+unit: window
+# Query and passages as stored: no ftfy, whitespace collapse or [n] rewrite.
+raw_passages: true
+state:
+  query_key: query
+  passages_key: passages
+  passage_label: "P{i}"
+questions:
+  each: pair
+  key: "q{n}"
+  type: choice
+  instructions: "Which of {a} or {b} is more relevant to the query?"
+  option_key: "O{i}"
+  name_order: seeded_flip
+readout: mean_win_probability

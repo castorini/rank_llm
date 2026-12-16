@@ -1,0 +1,15 @@
+# Decision models, pointwise: one request per candidate, with one yes/no
+# question. A candidate's value is P(yes); candidates are sorted by it.
+method: decision
+unit: candidate
+# Query and passages as stored: no ftfy, whitespace collapse or [n] rewrite.
+raw_passages: true
+state:
+  query_key: query
+  passages_key: passage
+questions:
+  each: request
+  key: q1
+  type: noul
+  instructions: "Is the passage relevant to the query?"
+readout: p_yes

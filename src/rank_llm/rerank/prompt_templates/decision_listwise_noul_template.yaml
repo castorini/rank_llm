@@ -1,0 +1,16 @@
+# Decision models: a window of passages labelled P1..Pk, one yes/no question
+# per passage. A passage's value is P(yes).
+method: decision
+unit: window
+# Query and passages as stored: no ftfy, whitespace collapse or [n] rewrite.
+raw_passages: true
+state:
+  query_key: query
+  passages_key: passages
+  passage_label: "P{i}"
+questions:
+  each: passage
+  key: "{label}"
+  type: noul
+  instructions: "Is passage {label} relevant to the query?"
+readout: p_yes

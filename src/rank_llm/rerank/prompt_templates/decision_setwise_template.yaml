@@ -1,0 +1,18 @@
+# Decision models: a window of passages labelled P1..Pk and one question,
+# which of them is the most relevant (options O1..Ok name P1..Pk). A passage's
+# value is the probability of its option.
+method: decision
+unit: window
+# Query and passages as stored: no ftfy, whitespace collapse or [n] rewrite.
+raw_passages: true
+state:
+  query_key: query
+  passages_key: passages
+  passage_label: "P{i}"
+questions:
+  each: request
+  key: q1
+  type: choice
+  instructions: "Which of the passages above is the most relevant to the query?"
+  option_key: "O{i}"
+readout: option_probability

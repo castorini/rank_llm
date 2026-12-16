@@ -1,0 +1,23 @@
+# Decision models, pointwise: one request per candidate, with one graded
+# question on the TREC DL relevance scale. A candidate's value is its expected
+# grade (0-3); candidates are sorted by it.
+method: decision
+unit: candidate
+# Query and passages as stored: no ftfy, whitespace collapse or [n] rewrite.
+raw_passages: true
+state:
+  query_key: query
+  passages_key: passage
+  fixed:
+    relevance_levels:
+      Irrelevant: "Irrelevant: the passage has nothing to do with the query."
+      Related: "Related: the passage seems related to the query but does not answer it."
+      Highly relevant: "Highly relevant: the passage has some answer for the query, but the answer may be a bit unclear, or hidden amongst extraneous information."
+      Perfectly relevant: "Perfectly relevant: the passage is dedicated to the query and contains the exact answer."
+questions:
+  each: request
+  key: q1
+  type: score
+  instructions: "How relevant is the passage to the query?"
+  criteria: [Irrelevant, Related, Highly relevant, Perfectly relevant]
+readout: expected_grade
