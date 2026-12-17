@@ -150,13 +150,16 @@ If you have any questions, look at previous pull requests for examples.
 
 | Gaggle DL19 | Frequency |
 |-------------|-----------|
+| 0.7560      | 1         |
 | 0.7552      | 2         |
 
 | Gaggle TREC-COVID | Frequency |
 |-------------------|-----------|
 | 0.8563            | 2         |
+| 0.8561            | 1         |
 
 ### Entries
 
 + Results reproduced by [@MankyDanky](https://github.com/MankyDanky) on 2026-10-19 using a Modal A100.
 + Results reproduced by [@tanvirsarao](https://github.com/tanvirsarao) on 2026-11-20 using a Modal A100.
++ Results reproduced by [@karanverma](https://github.com/karanverma) on 2026-12-17 using Kaggle; Gaggle DL19 nDCG@10 0.7560 and TREC-COVID 0.8561 (commit [`13f3bca`](https://github.com/castorini/rank_llm/commit/13f3bcae16a91ab630b8f7a08f4da674812a53fd)).
