@@ -410,7 +410,7 @@ If you have any questions, look at previous pull requests for examples.
 
 | monoT5 DL20 | Frequency |
 |-------------|-----------|
-| 0.6771      | 10         |
+| 0.6771      | 10        |
 
 ### Entries
 
