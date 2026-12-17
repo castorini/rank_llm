@@ -263,8 +263,8 @@ If you have any questions, look at previous pull requests for examples.
 
 | RankZephyr DL20 | Frequency |
 |-----------------|-----------|
-| 0.8201          | 2         |
 | 0.8219          | 1         |
+| 0.8201          | 2         |
 | 0.8199          | 1         |
 | 0.8198          | 4         |
 | 0.8197          | 5         |
