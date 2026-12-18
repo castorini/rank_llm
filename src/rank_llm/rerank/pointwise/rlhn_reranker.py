@@ -19,6 +19,11 @@ def _document_text(doc: dict[str, Any]) -> str:
     fields = ("contents", "text", "segment", "content", "body", "passage")
     passage = next((doc[key] for key in fields if doc.get(key)), "")
     title = doc.get("title")
+    # Some cached BM25 runs serialize both fields into a single contents string.
+    if not title and doc.get("contents") and passage.startswith("Title: "):
+        headline, separator, body = passage.removeprefix("Title:").partition(" Content:")
+        if separator and (not body or body.startswith(" ")):
+            title, passage = headline.strip(), body.lstrip()
     if title and not passage.startswith(title):
         passage = f"{title}\n{passage}"
     return " ".join(passage.split())
