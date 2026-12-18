@@ -150,8 +150,8 @@ If you have any questions, look at previous pull requests for examples.
 
 | Gaggle DL19 | Frequency |
 |-------------|-----------|
-| 0.7560      | 1         |
 | 0.7561      | 1         |
+| 0.7560      | 1         |
 | 0.7552      | 2         |
 | 0.7541      | 1         |
 
