@@ -152,10 +152,11 @@ If you have any questions, look at previous pull requests for examples.
 |-------------|-----------|
 | 0.7561      | 1         |
 | 0.7552      | 2         |
+| 0.7541      | 1         |
 
 | Gaggle TREC-COVID | Frequency |
 |-------------------|-----------|
-| 0.8564            | 1         |
+| 0.8564            | 2         |
 | 0.8563            | 2         |
 
 ### Entries
@@ -163,3 +164,4 @@ If you have any questions, look at previous pull requests for examples.
 + Results reproduced by [@MankyDanky](https://github.com/MankyDanky) on 2026-10-19 using a Modal A100.
 + Results reproduced by [@tanvirsarao](https://github.com/tanvirsarao) on 2026-11-20 using a Modal A100.
 + Results reproduced by [@ErfanMohammdpour](https://github.com/ErfanMohammdpour) on 2026-12-14 (commit [`a345f4a`](https://github.com/castorini/rank_llm/commit/a345f4ad750c81ce4d9cfc498949b97203c1999b))
++ Results reproduced by [@MuhammadBilalKhan267](https://github.com/MuhammadBilalKhan267) on 2026-12-17 (commit [`4c72d2a`](https://github.com/castorini/rank_llm/commit/4c72d2a6d9eb4cb989a0249e776a84e8dffdb62d))
