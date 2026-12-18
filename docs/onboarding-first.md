@@ -136,6 +136,7 @@ If you have any questions, look at previous pull requests for examples.
 | 0.7739            | 1         |
 | 0.7723            | 3         |
 | 0.7699            | 1         |
+| 0.7690            | 1         |
 
 | FirstMistral DL20 | Frequency |
 |-------------------|-----------|
@@ -147,6 +148,7 @@ If you have any questions, look at previous pull requests for examples.
 | 0.7885            | 2         |
 | 0.7877            | 1         |
 | 0.7870            | 1         |
+| 0.7868            | 1         |
 | 0.7865            | 2         |
 | 0.7858            | 3         |
 | 0.7851            | 3         |
@@ -181,3 +183,4 @@ If you have any questions, look at previous pull requests for examples.
 + Results reproduced by [@tanvirsarao](https://github.com/tanvirsarao) on 2026-11-18 (commit [`e4d3035`](https://github.com/castorini/rank_llm/commit/e4d3035b024f353632598d862c0b0b40c3ccd496))
 + Results reproduced by [@ErfanMohammdpour](https://github.com/ErfanMohammdpour) on 2026-12-14 (commit [`a345f4a`](https://github.com/castorini/rank_llm/commit/a345f4ad750c81ce4d9cfc498949b97203c1999b))
 + Results reproduced by [@karanverma](https://github.com/karanverma) on 2026-12-17 (commit [`13f3bca`](https://github.com/castorini/rank_llm/commit/13f3bcae16a91ab630b8f7a08f4da674812a53fd))
++ Results reproduced by [@MuhammadBilalKhan267](https://github.com/MuhammadBilalKhan267) on 2026-12-17 (commit [`4c72d2a`](https://github.com/castorini/rank_llm/commit/4c72d2a6d9eb4cb989a0249e776a84e8dffdb62d))
