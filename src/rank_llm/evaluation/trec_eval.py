@@ -15,6 +15,21 @@ def _require_trec_eval():
     return trec_eval
 
 
+def _trec_metric_lines(output: str) -> list[str]:
+    """Keep only numeric metric rows from trec_eval output."""
+    metric_lines = []
+    for line in output.splitlines():
+        fields = line.split()
+        if len(fields) != 3:
+            continue
+        try:
+            float(fields[2])
+        except ValueError:
+            continue
+        metric_lines.append(line)
+    return metric_lines
+
+
 class EvalFunction:
     @staticmethod
     def from_trec_runfile(
@@ -95,12 +110,33 @@ class EvalFunction:
         args = list(args)
         output = StringIO()
         try:
-            # Pyserini expects argv[0] and prints the full metric output. Its return
-            # value only represents the last metric, so preserve stdout instead.
             with redirect_stdout(output):
+                # Pyserini expects argv[0] and prints the full metric output. Its return
+                # value only represents the last metric, so preserve stdout instead.
                 trec_eval(["trec_eval", *args], return_per_query_results="-q" in args)
-        finally:
+        except IndexError:
+            # Some JVMs emit cgroup warnings on stdout before the metric rows.
+            # Pyserini's parser then indexes those warning lines as tab-separated
+            # metrics and raises IndexError after trec_eval has already succeeded.
+            raw_output = output.getvalue()
+            lines = raw_output.splitlines()
+            has_jvm_container_warning = any(
+                "[warning][os,container]" in line and "Cgroup" in line for line in lines
+            )
+            metric_lines = _trec_metric_lines(raw_output)
+            if not has_jvm_container_warning or not metric_lines:
+                text = raw_output.rstrip()
+                if text:
+                    print(text)
+                raise
+            text = "\n".join(metric_lines)
+        except Exception:
             text = output.getvalue().rstrip()
             if text:
                 print(text)
+            raise
+        else:
+            text = output.getvalue().rstrip()
+        if text:
+            print(text)
         return text
