@@ -4,6 +4,7 @@ from unittest.mock import Mock
 from rank_llm.data import Candidate, Query, Request
 from rank_llm.rerank.listwise.rank_gemini import SafeGenai
 from rank_llm.rerank.listwise.rank_gpt import SafeOpenai
+from rank_llm.scheduling import SlidingWindowScheduler
 
 
 class RankingCostTest(unittest.TestCase):
@@ -11,6 +12,7 @@ class RankingCostTest(unittest.TestCase):
         model = object.__new__(model_type)
         model._batch_size = 1
         model._window_size, model._stride, model._context_size = window, stride, 128
+        model._scheduler = SlidingWindowScheduler(window, stride)
         model.permutation_pipeline = Mock(side_effect=lambda result, *a, **kw: result)
         model.create_prompt = Mock(return_value=("prompt", 20))
         model.get_num_tokens = Mock(return_value=20)
