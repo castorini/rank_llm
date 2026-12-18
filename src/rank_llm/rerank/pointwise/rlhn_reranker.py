@@ -2,6 +2,7 @@
 
 from importlib.resources import files
 from pathlib import Path
+from typing import Any
 
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -11,6 +12,16 @@ from rank_llm.rerank.pointwise.pointwise_rankllm import PointwiseRankLLM
 
 TEMPLATES = files("rank_llm.rerank.prompt_templates")
 TEMPLATE = TEMPLATES / "rlhn_reranker_template.yaml"
+
+
+def _document_text(doc: dict[str, Any]) -> str:
+    """Match Greenhouse eval/rerank_eval.py::doc_text, with RankLLM field fallbacks."""
+    fields = ("contents", "text", "segment", "content", "body", "passage")
+    passage = next((doc[key] for key in fields if doc.get(key)), "")
+    title = doc.get("title")
+    if title and not passage.startswith(title):
+        passage = f"{title}\n{passage}"
+    return " ".join(passage.split())
 
 
 class RLHNReranker(PointwiseRankLLM):
@@ -44,19 +55,10 @@ class RLHNReranker(PointwiseRankLLM):
         self._llm = PeftModel.from_pretrained(base, model).to(device).eval()
 
     def create_prompt(self, result: Result, index: int) -> tuple[str, int]:
-        doc = result.candidates[index].doc
-        passage = next(
-            (
-                doc[k]
-                for k in ("text", "segment", "contents", "content", "body", "passage")
-                if k in doc
-            ),
-            None,
-        )
-        if passage is None:
-            raise ValueError("Candidate document has no passage text")
-        title = f"{doc['title']} " if doc.get("title") else ""
-        values = {"query": result.query.text, "doc_content": title + passage}
+        values = {
+            "query": result.query.text,
+            "doc_content": _document_text(result.candidates[index].doc or {}),
+        }
         prompt = self._inference_handler._format_template("body", values)
         return prompt, self.get_num_tokens(prompt)
 

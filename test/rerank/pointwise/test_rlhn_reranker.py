@@ -8,7 +8,7 @@ import torch
 
 from rank_llm.api.runtime import ServerConfig, initialize_reranker
 from rank_llm.data import Candidate, Query, Request
-from rank_llm.rerank.pointwise.rlhn_reranker import RLHNReranker
+from rank_llm.rerank.pointwise.rlhn_reranker import RLHNReranker, _document_text
 from rank_llm.rerank.reranker import Reranker
 
 
@@ -52,6 +52,24 @@ class TestRLHNReranker(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fixed prompt template"):
             RLHNReranker(prompt_template_path="custom.yaml")
 
+    def test_greenhouse_document_format(self):
+        cases = [
+            ({"contents": "first", "text": "second"}, "first"),
+            ({"contents": "", "text": "fallback"}, "fallback"),
+            ({"title": "Headline", "text": "Article\n body"}, "Headline Article body"),
+            ({"title": "Headline", "contents": "Headline\nArticle body"}, "Headline Article body"),
+            ({"title": "Headline"}, "Headline"),
+            ({"contents": "  a\t b\n c  "}, "a b c"),
+            ({}, ""),
+            *[
+                ({key: "extra  field"}, "extra field")
+                for key in ("segment", "content", "body", "passage")
+            ],
+        ]
+        for doc, expected in cases:
+            with self.subTest(doc=doc):
+                self.assertEqual(_document_text(doc), expected)
+
     def test_factory_scores_and_sorts_candidates(self):
         peft = ModuleType("peft")
         peft.PeftConfig = MagicMock()
@@ -89,9 +107,9 @@ class TestRLHNReranker(unittest.TestCase):
             request = Request(
                 Query("best answer", "q1"),
                 [
-                    Candidate("a", 0, {"text": "first"}),
-                    Candidate("b", 0, {"contents": "second"}),
-                    Candidate("c", 0, {"title": "Third", "body": "last"}),
+                    Candidate("a", 0, {"text": "ignored", "contents": "  first "}),
+                    Candidate("b", 0, {"title": "second", "contents": "second"}),
+                    Candidate("c", 0, {"title": "Third", "body": "last\n"}),
                 ],
             )
             result = coordinator.rerank_batch([request])[0]
