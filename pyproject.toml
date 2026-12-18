@@ -51,6 +51,7 @@ gemini = [
 local = [
     "torch>=2.6.0",
     "transformers[sentencepiece]>=5",
+    "peft>=0.15.0",
 ]
 vllm = [
     "openai>=1.23.6",

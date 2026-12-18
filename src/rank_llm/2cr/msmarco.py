@@ -54,6 +54,7 @@ models = {
         "rankgptapeer",
         "lrl",
         "gaggle_reranker_3b",
+        "rlhn_qwen2_5_3b",
     ],
     # MS MARCO v2 passage
     "msmarco-v2-passage": [
@@ -70,6 +71,7 @@ models = {
         "rankgptapeer",
         "lrl",
         "gaggle_reranker_3b",
+        "rlhn_qwen2_5_3b",
     ],
     #  ,
     # # MS MARCO v1 doc

@@ -53,7 +53,7 @@ def register_rankllm_tools(mcp: FastMCP):
         candidates: list[dict[str, Any]],
         query_id: str | int = "",
         extra_fields: dict[str, str | None] | None = None,
-        batch_size: int = 32,
+        batch_size: int | None = None,
         top_k_rerank: int = -1,
         context_size: int = 4096,
         num_gpus: int = 1,
@@ -123,7 +123,7 @@ def register_rankllm_tools(mcp: FastMCP):
     def retrieve_and_rerank(
         model_path: str,
         query: str = "",
-        batch_size: int = 32,
+        batch_size: int | None = None,
         dataset: str = "",
         requests_file: str = "",
         qrels_file: str = "",
