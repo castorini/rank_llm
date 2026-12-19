@@ -25,13 +25,16 @@ class MonoT5(PointwiseRankLLM):
         device: str = "cuda",
         batch_size: int = 32,
     ):
+        if num_few_shot_examples or few_shot_file:
+            raise ValueError(
+                "MonoT5 does not support few-shot examples: it scores 'Query: ... Document: ... Relevant:' "
+                "with true/false logits. Do not set num_few_shot_examples or few_shot_file."
+            )
         super().__init__(
             model=model,
             context_size=context_size,
             prompt_mode=prompt_mode,
             prompt_template_path=prompt_template_path,
-            num_few_shot_examples=num_few_shot_examples,
-            few_shot_file=few_shot_file,
             device=device,
             batch_size=batch_size,
         )
@@ -102,20 +105,13 @@ class MonoT5(PointwiseRankLLM):
         reserved_for_output = 64
         query_tokens = self.get_num_tokens(f"Query: {query} Document:  Relevant: ")
 
-        few_shot_section = self._inference_handler._generate_fewshot_prompt(
-            num_examples=self._num_few_shot_examples, examples=self._examples
-        )
-        few_shot_tokens = self.get_num_tokens(few_shot_section)
-
-        max_doc_tokens = self._context_size - few_shot_tokens - query_tokens - reserved_for_output
+        max_doc_tokens = self._context_size - query_tokens - reserved_for_output
 
         prompt = self._inference_handler.generate_prompt(
             result=result,
             index=index,
             max_doc_tokens=max_doc_tokens,
             tokenizer=self._tokenizer,
-            num_few_shot_examples=self._num_few_shot_examples,
-            fewshot_exampels=self._examples,
         )
 
         final_token_count = self.get_num_tokens(prompt)

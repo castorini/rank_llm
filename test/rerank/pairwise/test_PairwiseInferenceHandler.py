@@ -107,6 +107,22 @@ class TestPairwiseInferenceHandler(unittest.TestCase):
         self.assertEqual(prompt_text_1, expected_prompt_1)
         self.assertEqual(prompt_text_2, expected_prompt_2)
 
+    def test_fewshot_prompt_is_rejected(self):
+        pairwise_inference_handler = PairwiseInferenceHandler(VALID_PAIRWISE_TEMPLATE)
+        with self.assertRaises(ValueError):
+            pairwise_inference_handler._generate_fewshot_prompt(
+                num_examples=1,
+                examples=[
+                    {
+                        "conversations": [
+                            {"value": "Query: q Document0: a Document1: b"},
+                            {"value": "true"},
+                        ]
+                    }
+                ],
+            )
+        self.assertEqual(pairwise_inference_handler._generate_fewshot_prompt(), "")
+
 
 if __name__ == "__main__":
     unittest.main()
