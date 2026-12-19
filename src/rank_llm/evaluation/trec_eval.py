@@ -102,17 +102,22 @@ class EvalFunction:
             # value only represents the last metric, so preserve stdout instead.
             with redirect_stdout(output):
                 trec_eval(["trec_eval", *args], return_per_query_results=per_query)
-        except IndexError:
-            # Pyserini prints the results before indexing each tab-separated row.
-            lines = output.getvalue().rstrip().splitlines()
-            warnings = [
-                line
-                for line in lines
-                if line.startswith("[") and "[warning][os,container] Cgroup " in line
-            ]
-            if not warnings:
+        except IndexError as error:
+            # Pyserini 2.4.0 keeps the row it is parsing in `line`.
+            trace = error.__traceback__.tb_next
+            if trace is None or trace.tb_next is not None:
                 raise
-            results = [line for line in lines if line not in warnings]
+            failed_row = trace.tb_frame.f_locals.get("line")
+            warnings, results = [], []
+            for line in output.getvalue().rstrip().splitlines():
+                _, _, tag_and_message = line.partition("[warning][")
+                tag, bracket, _ = tag_and_message.partition("]")
+                if line.startswith("[") and bracket and tag.rstrip() == "os,container":
+                    warnings.append(line)
+                else:
+                    results.append(line)
+            if not isinstance(failed_row, str) or failed_row.rstrip("\r") not in warnings:
+                raise
             rows = [
                 line.split("\t")
                 for line in results
