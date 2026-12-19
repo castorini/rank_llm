@@ -53,8 +53,6 @@ If you haven't used Modal yet, follow the [Modal instructions in the monoT5 less
 
 Run the commands below from the root of your `rank_llm` clone.
 This lesson uses its own image, defined in [`scripts/modal_gaggle.py`](../scripts/modal_gaggle.py); Modal builds it on the first run.
-The image copies your clone's `src/`, so commit or stash any changes there first.
-Model weights are cached in the Modal Volume `gaggle-hf-cache`, so they download once.
 
 ## Reranking with Gaggle
 
@@ -93,7 +91,6 @@ These were the scores on an A100:
 | Run 4 | 24.724 | 16.184 |
 
 Every checkpoint scores the relevant passage higher.
-Compare the order, not the values: scores differ between checkpoints.
 
 ## Running the Pretrained Backbones
 
@@ -125,11 +122,6 @@ Open a shell on an A100 with the Gaggle image:
 
 ```bash
 modal shell scripts/modal_gaggle.py::rerank
-```
-
-Inside the shell, move to the repo:
-
-```bash
 cd /opt/rank_llm
 ```
 
@@ -168,22 +160,8 @@ Compare your scores with BM25 alone and with the results reported in the [Greenh
 Expect scores slightly below the reported ones: most runs so far are around 0.755 on DL19 and 0.856 on TREC-COVID.
 Small differences across GPUs are normal; see [GPU variability](gpu-variability.md).
 
-### Wrapping Up on Modal
-
-Copy the run files to the volume, then exit:
-
-```bash
-cp -r rerank_results /cache/
-exit
-```
-
-The shell bills for the A100 until you exit, and closes after 1 hour.
-Back on your machine, download the results and confirm nothing is left running:
-
-```bash
-modal volume get gaggle-hf-cache /rerank_results .
-modal app list
-```
+When you're done, copy the results to the volume, exit the shell so it stops billing, and download them [as in the monoT5 lesson](onboarding-monot5.md#running-the-reranking-pipeline-on-modal).
+The volume for this lesson is `gaggle-hf-cache`.
 
 ## Adding to the Reproduction Log
 
