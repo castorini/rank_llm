@@ -1,5 +1,4 @@
 import os
-import re
 import sys
 import tempfile
 from contextlib import redirect_stdout
@@ -8,8 +7,6 @@ from io import StringIO
 from rank_llm._optional import missing_extra_error
 from rank_llm.data import Result
 
-_CGROUP_WARNING = re.compile(r"^(?:\[[^\]]+\])*\[warning *\]\[os,container *\]\s+Cgroup\b")
-
 
 def _require_trec_eval():
     try:
@@ -17,40 +14,6 @@ def _require_trec_eval():
     except ImportError as err:
         raise missing_extra_error("pyserini", "Evaluation requires Pyserini.") from err
     return trec_eval
-
-
-def _recover_cgroup_warning_output(output: str, per_query: bool) -> str | None:
-    warnings = []
-    records = []
-    for line in output.splitlines():
-        if _CGROUP_WARNING.match(line):
-            warnings.append(line)
-        else:
-            records.append(line)
-    if not warnings:
-        return None
-
-    has_score = False
-    for line in records:
-        if line == "msmarco run detected. Converting to trec...":
-            continue
-        fields = line.split("\t")
-        if len(fields) != 3 or not all(field.strip() for field in fields):
-            return None
-        metric, qid, value = fields
-        if metric.strip() == "runid":
-            continue
-        try:
-            float(value)
-        except ValueError:
-            return None
-        if per_query or qid == "all":
-            has_score = True
-    if not has_score:
-        return None
-
-    print("\n".join(warnings), file=sys.stderr)
-    return "\n".join(records)
 
 
 class EvalFunction:
@@ -140,11 +103,31 @@ class EvalFunction:
             with redirect_stdout(output):
                 trec_eval(["trec_eval", *args], return_per_query_results=per_query)
         except IndexError:
-            # Pyserini prints the complete output before parsing it. HotSpot can
-            # put cgroup warnings on stdout, where they look like short metric rows.
-            text = _recover_cgroup_warning_output(output.getvalue().rstrip(), per_query)
-            if text is None:
+            # Pyserini prints the results before indexing each tab-separated row.
+            lines = output.getvalue().rstrip().splitlines()
+            warnings = [
+                line
+                for line in lines
+                if line.startswith("[") and "[warning][os,container] Cgroup " in line
+            ]
+            if not warnings:
                 raise
+            results = [line for line in lines if line not in warnings]
+            rows = [
+                line.split("\t")
+                for line in results
+                if line != "msmarco run detected. Converting to trec..."
+            ]
+            try:
+                scores = {
+                    qid: float(value) for metric, qid, value in rows if metric.strip() != "runid"
+                }
+            except ValueError:
+                scores = {}
+            if not scores or (not per_query and "all" not in scores):
+                raise
+            print(*warnings, sep="\n", file=sys.stderr)
+            text = "\n".join(results)
         finally:
             if text is None:
                 text = output.getvalue().rstrip()
