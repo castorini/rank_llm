@@ -1,6 +1,6 @@
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -122,6 +122,47 @@ class TestEvalCommandArgs(unittest.TestCase):
         self.assertEqual(result, output)
         self.assertEqual(captured.getvalue(), output + "\n")
         self.assertEqual(process.call_args.args[0][-len(args) :], args)
+
+    def test_recovers_results_after_jvm_cgroup_warning(self):
+        warning = (
+            "[0.001s][warning][os,container] Cgroup memory controller path at "
+            "'/sys/fs/cgroup' seems to have moved to '/../../jupyter-children'"
+        )
+        for options, qid in (([], "all"), (["-q", "-n"], "q1")):
+            metrics = f"runid\tall\trank_llm\nndcg_cut_10\t{qid}\t0.5000\nrecall_20\t{qid}\t0.7500"
+            args = [*options, "-m", "all_trec", str(self.qrels), str(self.run)]
+            stdout, stderr = StringIO(), StringIO()
+            with (
+                self.subTest(options=options),
+                patch("pyserini.eval.trec_eval.subprocess.Popen") as process,
+                redirect_stdout(stdout),
+                redirect_stderr(stderr),
+            ):
+                process.return_value.communicate.return_value = (
+                    f"{warning}\n{metrics}\n".encode(),
+                    b"",
+                )
+                self.assertEqual(EvalFunction.eval(args), metrics)
+                self.assertEqual(stdout.getvalue(), metrics + "\n")
+                self.assertEqual(stderr.getvalue(), warning + "\n")
+
+    def test_cgroup_warning_does_not_hide_invalid_evaluator_output(self):
+        warning = "[0.001s][warning][os,container] Cgroup memory controller path changed"
+        args = ["-m", "ndcg_cut.10", str(self.qrels), str(self.run)]
+        for output in (
+            warning,
+            f"{warning}\nndcg_cut_10\tq1\t0.5000",
+            f"{warning}\nndcg_cut_10\tall\t0.5000\nunexpected output",
+            "unrelated diagnostic\nndcg_cut_10\tall\t0.5000",
+        ):
+            with (
+                self.subTest(output=output),
+                patch("pyserini.eval.trec_eval.subprocess.Popen") as process,
+                redirect_stdout(StringIO()),
+                self.assertRaises(IndexError),
+            ):
+                process.return_value.communicate.return_value = (output.encode(), b"")
+                EvalFunction.eval(args)
 
     def test_failure_propagates_and_preserves_original_qrels(self):
         with patch("src.rank_llm.evaluation.trec_eval._require_trec_eval") as loader:

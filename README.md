@@ -150,6 +150,9 @@ rank-llm serve http --model-path castorini/rank_zephyr_7b_v1_full --port 8082
 rank-llm serve mcp --transport stdio
 ```
 
+On environments such as Colab, Java can emit cgroup warnings during evaluation.
+RankLLM sends these warnings to stderr when recovering valid `trec_eval` results.
+
 The following code snippet is a minimal walk through of retrieval, reranking, evalaution, and invocations analysis of top 100 retrieved documents for queries from `DL19`. In this example `BM25` is used as the retriever and `RankZephyr` as the reranker. Additional sample snippets are available to run under the `src/rank_llm/demo` directory.
 ```python
 from pathlib import Path
