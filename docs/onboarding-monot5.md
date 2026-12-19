@@ -406,11 +406,11 @@ If you have any questions, look at previous pull requests for examples.
 
 | monoT5 DL19 | Frequency |
 |-------------|-----------|
-| 0.7043      | 8         |
+| 0.7043      | 9         |
 
 | monoT5 DL20 | Frequency |
 |-------------|-----------|
-| 0.6771      | 10        |
+| 0.6771      | 11        |
 
 ### Entries
 

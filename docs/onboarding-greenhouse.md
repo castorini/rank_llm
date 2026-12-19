@@ -151,7 +151,7 @@ If you have any questions, look at previous pull requests for examples.
 | Gaggle DL19 | Frequency |
 |-------------|-----------|
 | 0.7561      | 1         |
-| 0.7560      | 1         |
+| 0.7560      | 2         |
 | 0.7552      | 2         |
 | 0.7541      | 1         |
 
@@ -159,7 +159,7 @@ If you have any questions, look at previous pull requests for examples.
 |-------------------|-----------|
 | 0.8564            | 2         |
 | 0.8563            | 2         |
-| 0.8561            | 1         |
+| 0.8561            | 2         |
 
 ### Entries
 

@@ -260,7 +260,7 @@ If you have any questions, look at previous pull requests for examples.
 | 0.7798          | 4         |
 | 0.7795          | 1         |
 | 0.7789          | 1         |
-| 0.7760          | 1         |
+| 0.7760          | 2         |
 | 0.7748          | 1         |
 
 | RankZephyr DL20 | Frequency |
