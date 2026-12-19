@@ -1,6 +1,6 @@
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -122,33 +122,6 @@ class TestEvalCommandArgs(unittest.TestCase):
         self.assertEqual(result, output)
         self.assertEqual(captured.getvalue(), output + "\n")
         self.assertEqual(process.call_args.args[0][-len(args) :], args)
-
-    @patch("pyserini.eval.trec_eval.subprocess.Popen")
-    def test_recovers_results_after_jvm_cgroup_warning(self, process):
-        warnings = (
-            "[0.001s][warning][os,container  ] Cgroup memory controller path changed\n"
-            "[0.002s][warning][os,container] Cgroup cpu controller path changed\n"
-        )
-        metrics = "ndcg_cut_10\tall\t0.5000"
-        process.return_value.communicate.return_value = ((warnings + metrics).encode(), b"")
-        stdout, stderr = StringIO(), StringIO()
-        with redirect_stdout(stdout), redirect_stderr(stderr):
-            result = EvalFunction.from_trec_runfile(str(self.run), str(self.qrels))
-        self.assertEqual(result, metrics)
-        self.assertEqual(stdout.getvalue(), metrics + "\n")
-        self.assertEqual(stderr.getvalue(), warnings)
-
-    @patch("src.rank_llm.evaluation.trec_eval._require_trec_eval")
-    def test_preserves_unrelated_index_error_after_cgroup_warning(self, loader):
-        def evaluate(*args, **kwargs):
-            print("[0.001s][warning][os,container] Cgroup memory controller path changed")
-            print("ndcg_cut_10\tall\t0.5000")
-            raise IndexError("unrelated error")
-
-        loader.return_value = evaluate
-        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
-            with self.assertRaisesRegex(IndexError, "unrelated error"):
-                EvalFunction.from_trec_runfile(str(self.run), str(self.qrels))
 
     def test_failure_propagates_and_preserves_original_qrels(self):
         with patch("src.rank_llm.evaluation.trec_eval._require_trec_eval") as loader:

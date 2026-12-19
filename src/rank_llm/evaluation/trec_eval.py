@@ -1,5 +1,4 @@
 import os
-import sys
 import tempfile
 from contextlib import redirect_stdout
 from io import StringIO
@@ -94,52 +93,14 @@ class EvalFunction:
         """
         trec_eval = _require_trec_eval()
         args = list(args)
-        per_query = "-q" in args
         output = StringIO()
-        text = None
         try:
             # Pyserini expects argv[0] and prints the full metric output. Its return
             # value only represents the last metric, so preserve stdout instead.
             with redirect_stdout(output):
-                trec_eval(["trec_eval", *args], return_per_query_results=per_query)
-        except IndexError as error:
-            # Pyserini 2.4.0 prints the evaluator output before indexing its rows.
-            # An IndexError raised elsewhere should propagate even if stdout has warnings.
-            trace = error.__traceback__.tb_next
-            if (
-                trace is None
-                or trace.tb_next is not None
-                or trace.tb_frame.f_globals.get("__name__") != "pyserini.eval.trec_eval"
-            ):
-                raise
-            warnings, results = [], []
-            for line in output.getvalue().rstrip().splitlines():
-                _, _, tag_and_message = line.partition("[warning][")
-                tag, bracket, _ = tag_and_message.partition("]")
-                if line.startswith("[") and bracket and tag.rstrip() == "os,container":
-                    warnings.append(line)
-                else:
-                    results.append(line)
-            if not warnings:
-                raise
-            rows = [
-                line.split("\t")
-                for line in results
-                if line != "msmarco run detected. Converting to trec..."
-            ]
-            try:
-                scores = {
-                    qid: float(value) for metric, qid, value in rows if metric.strip() != "runid"
-                }
-            except ValueError:
-                scores = {}
-            if not scores or (not per_query and "all" not in scores):
-                raise
-            print(*warnings, sep="\n", file=sys.stderr)
-            text = "\n".join(results)
+                trec_eval(["trec_eval", *args], return_per_query_results="-q" in args)
         finally:
-            if text is None:
-                text = output.getvalue().rstrip()
+            text = output.getvalue().rstrip()
             if text:
                 print(text)
         return text
