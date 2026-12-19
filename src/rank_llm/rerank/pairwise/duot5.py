@@ -27,13 +27,17 @@ class DuoT5(PairwiseRankLLM):
         device: str = "cuda",
         batch_size: int = 32,
     ):
+        if num_few_shot_examples or few_shot_file:
+            raise ValueError(
+                "DuoT5 does not support few-shot examples: it scores 'Query: ... Document0: ... "
+                "Document1: ... Relevant:' with true/false logits. Do not set num_few_shot_examples "
+                "or few_shot_file."
+            )
         super().__init__(
             model=model,
             context_size=context_size,
             prompt_mode=prompt_mode,
             prompt_template_path=prompt_template_path,
-            num_few_shot_examples=num_few_shot_examples,
-            few_shot_file=few_shot_file,
             device=device,
             batch_size=batch_size,
         )
@@ -44,13 +48,6 @@ class DuoT5(PairwiseRankLLM):
 
         self._true_id = self._tokenizer.encode("true", add_special_tokens=False)[0]
         self._false_id = self._tokenizer.encode("false", add_special_tokens=False)[0]
-
-        if num_few_shot_examples > 0:
-            if not few_shot_file:
-                raise ValueError(
-                    "few_shot_examples_file must be provided when num_few_shot_examples > 0"
-                )
-            self._load_few_shot_examples(few_shot_file)
 
     def run_llm_batched(
         self,
@@ -115,13 +112,7 @@ class DuoT5(PairwiseRankLLM):
         )
         query_tokens = self.get_num_tokens(f"Query: {query} Document0:  Document1:  Relevant: ")
 
-        few_shot_prompt = self._inference_handler._generate_fewshot_prompt(
-            num_examples=self._num_few_shot_examples,
-            examples=self._examples,
-        )
-        few_shot_tokens = self.get_num_tokens(few_shot_prompt)
-
-        max_token = self._context_size - reserved_for_output - query_tokens - few_shot_tokens
+        max_token = self._context_size - reserved_for_output - query_tokens
 
         prompt = self._inference_handler.generate_prompt(
             result=result,
@@ -129,8 +120,6 @@ class DuoT5(PairwiseRankLLM):
             index2=index2,
             max_token=max_token,
             tokenizer=self._tokenizer,
-            num_fewshot_examples=self._num_few_shot_examples,
-            fewshot_examples=self._examples,
         )
         return prompt, self.get_num_tokens(prompt)
 

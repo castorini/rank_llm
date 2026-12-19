@@ -543,12 +543,16 @@ class Reranker:
                     (TEMPLATES / "duot5_template.yaml"),
                 ),
                 ("context_size", 512),
+                ("num_few_shot_examples", 0),
+                ("few_shot_file", None),
                 ("device", "cuda"),
                 ("batch_size", 32),
             ]
             [
                 prompt_template_path,
                 context_size,
+                num_few_shot_examples,
+                few_shot_file,
                 device,
                 batch_size,
             ] = extract_kwargs(keys_and_defaults, **kwargs)
@@ -559,6 +563,8 @@ class Reranker:
                 ),
                 prompt_template_path=prompt_template_path,
                 context_size=context_size,
+                num_few_shot_examples=num_few_shot_examples,
+                few_shot_file=few_shot_file,
                 device=device,
                 batch_size=batch_size,
             )

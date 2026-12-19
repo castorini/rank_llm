@@ -141,11 +141,11 @@ num_gpus: int = Field(
   default=1
 )
 num_few_shot_examples: int = Field(
-  description="Number of few-shot examples to include in the prompt.",
+  description="Number of few-shot examples to include in the prompt. MonoT5 and DuoT5 do not support few-shot examples and raise a ValueError when this is above 0; leave it at 0 for them.",
   default=0
 )
 few_shot_file: Optional[str] = Field(
-  description="Path to a file containing few-shot examples, used if few-shot prompting is enabled.",
+  description="Path to a file containing few-shot examples, used if few-shot prompting is enabled. MonoT5 and DuoT5 raise a ValueError when it is set; leave it unset for them.",
   default=None
 )
 use_logits: bool = Field(
