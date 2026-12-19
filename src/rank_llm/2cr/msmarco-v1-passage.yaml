@@ -225,3 +225,17 @@ conditions:
         eval_key: dl20-passage
         scores:
           - nDCG@10: 0.7232
+  - name: qwen3_reranker_8b
+    display: "Qwen3-Reranker 8B"
+    display-html: "Qwen3-Reranker 8B"
+    display-row: "[4]"
+    command: bash src/rank_llm/scripts/run_qwen3_2cr.sh Qwen/Qwen3-Reranker-8B "$topics" --top_k_candidates=100 2 "$output"
+    topics:
+      - topic_key: dl19
+        eval_key: dl19-passage
+        scores:
+          - nDCG@10: 0.7324
+      - topic_key: dl20
+        eval_key: dl20-passage
+        scores:
+          - nDCG@10: 0.6680
