@@ -259,12 +259,14 @@ If you have any questions, look at previous pull requests for examples.
 | 0.7856          | 1         |
 | 0.7798          | 4         |
 | 0.7795          | 1         |
+| 0.7789          | 1         |
 | 0.7760          | 1         |
 | 0.7748          | 1         |
 
 | RankZephyr DL20 | Frequency |
 |-----------------|-----------|
 | 0.8240          | 1         |
+| 0.8219          | 1         |
 | 0.8201          | 2         |
 | 0.8199          | 1         |
 | 0.8198          | 4         |
@@ -275,6 +277,7 @@ If you have any questions, look at previous pull requests for examples.
 | 0.8154          | 2         |
 | 0.8151          | 1         |
 | 0.8144          | 2         |
+| 0.8140          | 1         |
 | 0.8118          | 1         |
 
 ### Entries
@@ -304,3 +307,5 @@ If you have any questions, look at previous pull requests for examples.
 + Results reproduced by [@tanvirsarao](https://github.com/tanvirsarao) on 2026-11-18 (commit [`e4d3035`](https://github.com/castorini/rank_llm/commit/e4d3035b024f353632598d862c0b0b40c3ccd496))
 + Results reproduced by [@ErfanMohammdpour](https://github.com/ErfanMohammdpour) on 2026-12-14 (commit [`a345f4a`](https://github.com/castorini/rank_llm/commit/a345f4ad750c81ce4d9cfc498949b97203c1999b))
 + Results reproduced by [@nahid2003131](https://github.com/nahid2003131) on 2026-12-17 (commit [`13f3bca`](https://github.com/castorini/rank_llm/commit/13f3bcae16a91ab630b8f7a08f4da674812a53fd))
++ Results reproduced by [@MuhammadBilalKhan267](https://github.com/MuhammadBilalKhan267) on 2026-12-17 (commit [`4c72d2a`](https://github.com/castorini/rank_llm/commit/4c72d2a6d9eb4cb989a0249e776a84e8dffdb62d))
++ Results reproduced by [@karanverma](https://github.com/karanverma) on 2026-12-17 (commit [`13f3bca`](https://github.com/castorini/rank_llm/commit/13f3bcae16a91ab630b8f7a08f4da674812a53fd))
