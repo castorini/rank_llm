@@ -103,11 +103,15 @@ class EvalFunction:
             with redirect_stdout(output):
                 trec_eval(["trec_eval", *args], return_per_query_results=per_query)
         except IndexError as error:
-            # Pyserini 2.4.0 keeps the row it is parsing in `line`.
+            # Pyserini 2.4.0 prints the evaluator output before indexing its rows.
+            # An IndexError raised elsewhere should propagate even if stdout has warnings.
             trace = error.__traceback__.tb_next
-            if trace is None or trace.tb_next is not None:
+            if (
+                trace is None
+                or trace.tb_next is not None
+                or trace.tb_frame.f_globals.get("__name__") != "pyserini.eval.trec_eval"
+            ):
                 raise
-            failed_row = trace.tb_frame.f_locals.get("line")
             warnings, results = [], []
             for line in output.getvalue().rstrip().splitlines():
                 _, _, tag_and_message = line.partition("[warning][")
@@ -116,7 +120,7 @@ class EvalFunction:
                     warnings.append(line)
                 else:
                     results.append(line)
-            if not isinstance(failed_row, str) or failed_row.rstrip("\r") not in warnings:
+            if not warnings:
                 raise
             rows = [
                 line.split("\t")

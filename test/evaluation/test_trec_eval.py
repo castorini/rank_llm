@@ -142,8 +142,7 @@ class TestEvalCommandArgs(unittest.TestCase):
     def test_preserves_unrelated_index_error_after_cgroup_warning(self, loader):
         def evaluate(*args, **kwargs):
             print("[0.001s][warning][os,container] Cgroup memory controller path changed")
-            line = "ndcg_cut_10\tall\t0.5000"
-            print(line)
+            print("ndcg_cut_10\tall\t0.5000")
             raise IndexError("unrelated error")
 
         loader.return_value = evaluate
