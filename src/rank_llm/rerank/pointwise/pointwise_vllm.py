@@ -92,7 +92,7 @@ class PointwiseVLLM(PointwiseRankLLM):
         prompt_mode: PromptMode | None = None,
         prompt_template_path: str = (TEMPLATES / "pointwise_vllm_template.yaml"),
         context_size: int = 8192,
-        batch_size: int = 32,
+        batch_size: int = 16,
         max_concurrent_llm_calls: int | None = None,
         disable_thinking_extra_body: bool = True,
         max_passage_words: int = 300,
