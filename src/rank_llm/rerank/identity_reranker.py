@@ -41,6 +41,9 @@ class IdentityReranker:
                     rerank_result.candidates[rank_start:rank_end],
                     len(rerank_result.candidates[rank_start:rank_end]),
                 )
+                # Rescore all candidates with 1/rank to preserve shuffled order in run files
+                for i, cand in enumerate(rerank_result.candidates):
+                    cand.score = 1.0 / (i + 1)
             results.append(rerank_result)
         return results
 
