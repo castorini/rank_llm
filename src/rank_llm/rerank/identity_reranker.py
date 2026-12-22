@@ -1,9 +1,9 @@
 import copy
-import random
 from datetime import datetime
 from typing import Any
 
 from rank_llm.data import Request, Result
+from rank_llm.rerank.rankllm import shuffle_and_rescore
 
 
 class IdentityReranker:
@@ -36,11 +36,7 @@ class IdentityReranker:
                 invocations_history=[],
             )
             if shuffle_candidates:
-                # Randomly shuffle rerank_result between rank_start and rank_end
-                rerank_result.candidates[rank_start:rank_end] = random.sample(
-                    rerank_result.candidates[rank_start:rank_end],
-                    len(rerank_result.candidates[rank_start:rank_end]),
-                )
+                shuffle_and_rescore([rerank_result], rank_start, rank_end)
             results.append(rerank_result)
         return results
 
