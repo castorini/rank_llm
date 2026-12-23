@@ -406,11 +406,11 @@ If you have any questions, look at previous pull requests for examples.
 
 | monoT5 DL19 | Frequency |
 |-------------|-----------|
-| 0.7043      | 9         |
+| 0.7043      | 10        |
 
 | monoT5 DL20 | Frequency |
 |-------------|-----------|
-| 0.6771      | 11        |
+| 0.6771      | 12        |
 
 ### Entries
 
@@ -423,6 +423,7 @@ If you have any questions, look at previous pull requests for examples.
 + Results reproduced by [@ricky42613](https://github.com/ricky42613) on 2026-10-29 (commit [`1bb8b71`](https://github.com/castorini/rank_llm/commit/1bb8b711a5c9d84e36ce0f0834f598d46426d370))
 + Results reproduced by [@tanvirsarao](https://github.com/tanvirsarao) on 2026-11-18 (commit [`e4d3035`](https://github.com/castorini/rank_llm/commit/e4d3035b024f353632598d862c0b0b40c3ccd496))
 + Results reproduced by [@karanverma](https://github.com/karanverma) on 2026-12-13 (commit [`a345f4a`](https://github.com/castorini/rank_llm/commit/a345f4ad750c81ce4d9cfc498949b97203c1999b))
++ Results reproduced by [@Quaden2307](https://github.com/Quaden2307) on 2026-12-01 (commit [`143ace0`](https://github.com/castorini/rank_llm/commit/143ace067bc6bc782a950d71b80e0777dcb4fc7c))
 + Results reproduced by [@ErfanMohammdpour](https://github.com/ErfanMohammdpour) on 2026-12-14 (commit [`a345f4a`](https://github.com/castorini/rank_llm/commit/a345f4ad750c81ce4d9cfc498949b97203c1999b))
 + Results reproduced by [@nahid2003131](https://github.com/nahid2003131) on 2026-12-16 (commit [`4c72d2a`](https://github.com/castorini/rank_llm/commit/4c72d2a6d9eb4cb989a0249e776a84e8dffdb62d))
 + Results reproduced by [@MuhammadBilalKhan267](https://github.com/MuhammadBilalKhan267) on 2026-12-17 (commit [`4c72d2a`](https://github.com/castorini/rank_llm/commit/4c72d2a6d9eb4cb989a0249e776a84e8dffdb62d))
