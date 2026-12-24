@@ -144,11 +144,6 @@ class PairwiseRankLLM(RankLLM, ABC):
         if dataset_name:
             name = f"{name}_{dataset_name}"
 
-        if shuffle_candidates:
-            self._filename = f"{name}_shuffled_{datetime.isoformat(datetime.now())}"
-        else:
-            self._filename = f"{name}_{datetime.isoformat(datetime.now())}"
-
         return (
             f"{name}_shuffled_{datetime.isoformat(datetime.now())}"
             if shuffle_candidates
