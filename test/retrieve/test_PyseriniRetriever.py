@@ -1,10 +1,19 @@
+import os
 import unittest
+from contextlib import chdir
+from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
 
 from dacite import from_dict
 
 from rank_llm.data import Request
-from rank_llm.retrieve import INDICES, PyseriniRetriever, RetrievalMethod
+from rank_llm.retrieve import (
+    INDICES,
+    PyseriniRetriever,
+    RetrievalMethod,
+    Retriever,
+    pyserini_retriever,
+)
 
 valid_inputs = [
     ("dl19", RetrievalMethod.BM25),
@@ -54,6 +63,29 @@ class TestPyseriniRetriever(unittest.TestCase):
             if key == "bm25_rm3":
                 key = "bm25"
             self.assertEqual(retriever._get_index(), INDICES[key][dataset])
+
+    @patch("rank_llm.retrieve.retriever.download_cached_hits", side_effect=FileNotFoundError)
+    def test_bright_splade_v3_retrieval_and_cache(self, download):
+        dataset = "bright-earth-science"
+        pyserini_retriever.get_topics.return_value = {"q1": {"title": "How do tides work?"}}
+        pyserini_retriever.get_qrels.return_value = {"q1": {"d1": 1}}
+        impact = pyserini_retriever.LuceneImpactSearcher.from_prebuilt_index
+        impact.return_value.search.return_value = [MockHit("d1", 1, 0.5, "q1")]
+        reader = pyserini_retriever.LuceneIndexReader.from_prebuilt_index
+        reader.return_value.doc.return_value.raw.return_value = '{"contents": "Tides"}'
+
+        with TemporaryDirectory() as tmp, chdir(tmp), patch.dict(os.environ, RANK_LLM_CACHE=""):
+            first = Retriever.from_dataset_with_prebuilt_index(dataset, RetrievalMethod.SPLADE_V3)
+            cached = Retriever.from_dataset_with_prebuilt_index(dataset, RetrievalMethod.SPLADE_V3)
+
+        self.assertEqual(first[0].candidates[0].doc, {"contents": "Tides"})
+        self.assertEqual(cached, first)
+        download.assert_called_once()
+        impact.assert_called_once()
+        self.assertEqual(impact.call_args.args[0], "bright-earth-science.splade-v3")
+        reader.assert_called_once_with(dataset)
+        pyserini_retriever.get_topics.assert_called_once_with(dataset)
+        pyserini_retriever.get_qrels.assert_called_once_with(dataset)
 
     def test_failure_inputs(self):
         for dataset, retrieval_method in failure_inputs:

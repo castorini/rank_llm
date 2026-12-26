@@ -239,6 +239,22 @@ must contain a JSON array or be empty; the writer adds the new records to that
 array or starts a new one.
 JSONL and TREC output append lines as usual.
 
+## BRIGHT retrieval
+
+Use the same dataset name for BM25 and SPLADE-v3, for example
+`bright-earth-science`. When Pyserini lists both indexes, RankLLM selects
+`bright-earth-science.splade-v3` for impact search and uses `bright-earth-science`
+for topics, relevance judgments and document text.
+
+```bash
+rank-llm rerank --model-path rank_identity --dataset bright-earth-science \
+  --retrieval-method splade_v3 --top-k-candidates 100
+```
+
+With the default cache location, a local retrieval writes
+`retrieve_results/SPLADE_V3/retrieve_results_bright-earth-science_top100.jsonl`.
+Later requests for 100 or fewer hits can reuse it from the same working directory.
+
 # End-to-end Run and 2CR
 If you are interested in running retrieval and reranking end-to-end or reproducing the results from the [reference papers](#✨-references), `rank-llm rerank` is the canonical command. `run_rank_llm.py` remains available as a compatibility wrapper for older automation.
 
