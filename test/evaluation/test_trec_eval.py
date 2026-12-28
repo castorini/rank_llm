@@ -42,6 +42,19 @@ class TestEvalFunction(unittest.TestCase):
         mock_eval.assert_called()
         self.assertEqual(eval_output, "Evaluation success")
 
+    @patch("src.rank_llm.evaluation.trec_eval.EvalFunction.eval")
+    def test_from_results_preserves_ranking_for_unscored_passages(self, mock_eval):
+        for candidate in self.results[0].candidates:
+            candidate.score = 0.0
+
+        def check_run(args):
+            rows = [line.split() for line in Path(args[-1]).read_text().splitlines()]
+            self.assertGreater(float(rows[0][4]), float(rows[1][4]))
+            self.assertEqual(float(rows[2][4]), 0.85)
+
+        mock_eval.side_effect = check_run
+        EvalFunction.from_results(self.results, self.qrels_path)
+
 
 class TestEvalCommandArgs(unittest.TestCase):
     """The command handed to trec_eval must keep every option the caller passed."""
