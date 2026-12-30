@@ -1,3 +1,4 @@
+import os
 import unittest
 import warnings
 from unittest.mock import patch
@@ -88,6 +89,37 @@ class TestModelCoordinator(unittest.TestCase):
             safe_litellm.call_args.kwargs["api_base"],
             "https://example.invalid/v1",
         )
+
+    def test_atlascloud_uses_safe_openai_with_atlas_base_url(self):
+        with (
+            patch("rank_llm.rerank.listwise.SafeOpenai") as safe_openai,
+            patch("rank_llm.rerank.reranker.get_atlascloud_api_key", return_value="key"),
+        ):
+            Reranker.create_model_coordinator(
+                "deepseek-ai/deepseek-v4-flash",
+                None,
+                False,
+                use_atlascloud=True,
+                prompt_template_path=_TEMPLATE,
+            )
+
+        self.assertEqual(safe_openai.call_args.kwargs["model"], "deepseek-ai/deepseek-v4-flash")
+        self.assertEqual(safe_openai.call_args.kwargs["keys"], "key")
+        self.assertEqual(safe_openai.call_args.kwargs["base_url"], "https://api.atlascloud.ai/v1/")
+
+    def test_atlascloud_without_key_raises(self):
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch("rank_llm.rerank.api_keys.load_dotenv"),
+        ):
+            with self.assertRaises(ValueError):
+                Reranker.create_model_coordinator(
+                    "deepseek-ai/deepseek-v4-flash",
+                    None,
+                    False,
+                    use_atlascloud=True,
+                    prompt_template_path=_TEMPLATE,
+                )
 
     def test_str_prompt_template_path_is_accepted(self):
         # `rank-llm rerank`, the HTTP server and the MCP tools pass a str path.

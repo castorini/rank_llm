@@ -54,3 +54,10 @@ def get_openrouter_api_key() -> str:
     if os.getenv("OPENROUTER_API_KEY") is not None:
         return os.getenv("OPENROUTER_API_KEY")
     return None
+
+
+def get_atlascloud_api_key() -> str:
+    load_dotenv(dotenv_path=".env.local")
+    if os.getenv("ATLASCLOUD_API_KEY") is not None:
+        return os.getenv("ATLASCLOUD_API_KEY")
+    return None

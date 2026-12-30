@@ -5,6 +5,7 @@ from typing import Any
 
 from rank_llm.data import DataWriter, Request, Result
 from rank_llm.rerank.api_keys import (
+    get_atlascloud_api_key,
     get_azure_openai_args,
     get_genai_api_key,
     get_openai_api_key,
@@ -228,6 +229,7 @@ class Reranker:
         """
         use_azure_openai: bool = kwargs.get("use_azure_openai", False)
         use_openrouter: bool = kwargs.get("use_openrouter", False)
+        use_atlascloud: bool = kwargs.get("use_atlascloud", False)
         use_litellm: bool = kwargs.get("use_litellm", False)
         base_url: str | None = kwargs.get("base_url")
 
@@ -277,6 +279,49 @@ class Reranker:
                 reasoning_effort=reasoning_effort,
                 max_passage_words=max_passage_words,
                 **(get_azure_openai_args() if use_azure_openai else {}),
+            )
+        elif use_atlascloud:
+            from rank_llm.rerank.listwise import SafeOpenai
+
+            keys_and_defaults = [
+                ("context_size", 4096),
+                (
+                    "prompt_template_path",
+                    (TEMPLATES / "rank_gpt_template.yaml"),
+                ),
+                ("num_few_shot_examples", 0),
+                ("few_shot_file", None),
+                ("window_size", 20),
+                ("stride", 10),
+                ("batch_size", 32),
+                ("reasoning_effort", None),
+                ("max_passage_words", 300),
+            ]
+            [
+                context_size,
+                prompt_template_path,
+                num_few_shot_examples,
+                few_shot_file,
+                window_size,
+                stride,
+                batch_size,
+                reasoning_effort,
+                max_passage_words,
+            ] = extract_kwargs(keys_and_defaults, **kwargs)
+            atlascloud_keys = get_atlascloud_api_key()
+            model_coordinator = SafeOpenai(
+                model=model_path,
+                context_size=context_size,
+                prompt_template_path=prompt_template_path,
+                window_size=window_size,
+                stride=stride,
+                num_few_shot_examples=num_few_shot_examples,
+                few_shot_file=few_shot_file,
+                batch_size=batch_size,
+                keys=atlascloud_keys,
+                base_url="https://api.atlascloud.ai/v1/",
+                reasoning_effort=reasoning_effort,
+                max_passage_words=max_passage_words,
             )
         elif use_litellm:
             from rank_llm.rerank.listwise import SafeLiteLLM

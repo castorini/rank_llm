@@ -85,7 +85,7 @@ repeat `--extra` to combine stacks in one environment.
 
 | Workflow | Extra | Notes |
 | --- | --- | --- |
-| Hosted OpenAI or OpenRouter rerankers | `openai` | Includes `python-dotenv` and `tiktoken` |
+| Hosted OpenAI, OpenRouter, or Atlas Cloud rerankers | `openai` | Includes `python-dotenv` and `tiktoken`; Atlas Cloud reads `ATLASCLOUD_API_KEY` ([get a key](https://console.atlascloud.ai/api-keys?utm_source=github&utm_medium=link&utm_campaign=rank_llm), [docs](https://www.atlascloud.ai/docs?utm_source=github&utm_medium=link&utm_campaign=rank_llm)) |
 | Hosted Gemini rerankers | `genai` | `gemini` is an alias |
 | All hosted-provider rerankers | `cloud` | Installs `openai` and `genai` |
 | Local Hugging Face and PyTorch rerankers | `local` | Installs `torch` and `transformers` for MonoT5, DuoT5, MonoELECTRA, and related local paths |

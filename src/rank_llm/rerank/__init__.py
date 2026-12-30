@@ -1,6 +1,7 @@
 import logging
 
 from .api_keys import (
+    get_atlascloud_api_key,
     get_azure_openai_args,
     get_genai_api_key,
     get_openai_api_key,
@@ -21,6 +22,7 @@ logging.getLogger("faiss.loader").setLevel(logging.WARNING)
 __all__ = [
     "IdentityReranker",
     "RankLLM",
+    "get_atlascloud_api_key",
     "get_azure_openai_args",
     "get_openai_api_key",
     "get_genai_api_key",
