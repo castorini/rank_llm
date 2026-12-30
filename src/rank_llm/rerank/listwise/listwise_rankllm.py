@@ -18,6 +18,7 @@ from rank_llm.rerank.listwise.singleturn_listwise_inference_handler import (
     SUBSET_SELECTION_KEY,
 )
 from rank_llm.rerank.rankllm import PromptMode, RankLLM
+from rank_llm.scheduling import Scheduler, SlidingWindowScheduler, Window
 from rank_llm.utils import default_device
 
 logger = logging.getLogger(__name__)
@@ -72,12 +73,9 @@ class ListwiseRankLLM(RankLLM, ABC):
         # Shared across concurrent rerank_batch_async / rerank_async calls on one instance.
         # Requires one process, one long-lived event loop, and one reranker instance (see rerank_async).
         self._llm_concurrency_sem: asyncio.Semaphore | None = None
-
-        if self._stride <= 0 or self._stride > self._window_size:
-            raise ValueError(
-                f"stride must satisfy 0 < stride <= window_size "
-                f"(got stride={stride}, window_size={window_size})"
-            )
+        # Plans every query's windows. It holds no per-query state, so one instance
+        # serves all queries; it also checks the window size and stride.
+        self._scheduler: Scheduler = SlidingWindowScheduler(window_size, stride)
 
     def _get_llm_concurrency_sem(self) -> asyncio.Semaphore:
         """Semaphore limiting in-flight LLM calls across overlapping async rerank operations.
@@ -385,14 +383,20 @@ class ListwiseRankLLM(RankLLM, ABC):
             "num_candidates": len(result.candidates[rank_start:rank_end]),
         }
 
-    def _cost_stride(self) -> int:
-        """The window step the cost estimates assume.
+    def _get_scheduler(self) -> Scheduler:
+        """The scheduler that plans this reranker's windows, built in ``__init__``."""
+        return self._scheduler
+
+    def _cost_scheduler(self) -> Scheduler:
+        """The scheduler whose windows the cost estimates count.
 
         A selector's step depends on how many candidates each window selects,
         but every window takes in at least one new candidate, so its estimates
         assume a step of 1: the most windows it can need.
         """
-        return 1 if self._selects_subset() else self._stride
+        if self._selects_subset():
+            return SlidingWindowScheduler(self._window_size, 1)
+        return self._get_scheduler()
 
     def _num_selected(self, permutation: str, window_len: int) -> int:
         """How many candidates of a window the model's output names.
@@ -405,27 +409,19 @@ class ListwiseRankLLM(RankLLM, ABC):
         except Exception:
             return 0
 
-    def _next_selection_window(
-        self, start: int, num_selected: int, window_size: int, rank_start: int
-    ) -> tuple[int, int]:
-        """The window after [start, ...) for a selector, as (start, end).
-
-        The selection sits at [start, start + num_selected) and is carried up
-        whole, in the model's order; the rest of the window is dropped, and new
-        candidates from above fill the freed slots. The step is the number
-        dropped, so the configured stride is not used. A window that selects
-        every candidate would leave no slot, so its last-ranked one is dropped.
-        """
-        kept = num_selected
-        if kept >= window_size:
-            kept = window_size - 1
+    @staticmethod
+    def _warn_if_selected_whole_window(
+        window: Window, num_selected: int, window_size: int, rank_start: int
+    ) -> None:
+        """A selector that keeps every candidate of a window (not the last one)
+        leaves no slot for a new candidate; the scheduler then drops its
+        last-ranked candidate."""
+        if window.start != rank_start and num_selected >= window_size:
             logger.warning(
                 f"Selector kept all {num_selected} candidates of the window at "
-                f"[{start}, {start + num_selected}); dropping its last-ranked "
-                f"candidate so the next window can take in a new one."
+                f"[{window.start}, {window.start + num_selected}); dropping its "
+                f"last-ranked candidate so the next window can take in a new one."
             )
-        end = start + kept
-        return max(end - window_size, rank_start), end
 
     @staticmethod
     def _keep_final_selection(result: Result, rank_start: int, num_selected: int) -> None:
@@ -436,27 +432,6 @@ class ListwiseRankLLM(RankLLM, ABC):
         rank_end that no window judged, is dropped.
         """
         del result.candidates[rank_start + num_selected :]
-
-    @staticmethod
-    def _count_windows(
-        num_candidates: int,
-        rank_start: int,
-        rank_end: int,
-        window_size: int,
-        stride: int,
-    ) -> int:
-        """Return the number of sliding-window passes for a single request."""
-        end_pos = min(rank_end, num_candidates)
-        start_pos = max(end_pos - window_size, rank_start)
-        count = 0
-        prev_start_pos = None
-        while end_pos > start_pos and prev_start_pos != rank_start:
-            count += 1
-            prev_start_pos = start_pos
-            end_pos -= stride
-            start_pos -= stride
-            start_pos = max(start_pos, rank_start)
-        return count
 
     async def _sliding_windows_batched_async(
         self,
@@ -477,7 +452,6 @@ class ListwiseRankLLM(RankLLM, ABC):
         sync rerank_batch behavior). If False, use this instance's shared semaphore so
         overlapping rerank_async / rerank_batch_async calls share the same in-flight cap.
         """
-        stride = self._stride
         window_size = min(self._window_size, top_k_retrieve)
 
         rerank_results = [
@@ -491,21 +465,30 @@ class ListwiseRankLLM(RankLLM, ABC):
         if shuffle_candidates:
             self.shuffle_and_rescore(rerank_results, rank_start, rank_end)
 
-        work_queue: deque = deque()
-        for idx in range(len(rerank_results)):
-            end_pos = min(rank_end, len(rerank_results[idx].candidates))
-            start_pos = max(end_pos - window_size, rank_start)
-            if end_pos > start_pos:
-                work_queue.append((idx, start_pos, end_pos))
-
+        scheduler = self._get_scheduler()
         selects_subset = self._selects_subset()
+        plans = [
+            scheduler.plan(
+                len(r.candidates),
+                rank_start,
+                rank_end,
+                selects_subset=selects_subset,
+                max_window_size=window_size,
+            )
+            for r in rerank_results
+        ]
+        work_queue: deque = deque(
+            (idx, window) for idx, plan in enumerate(plans) for window in plan.ready()
+        )
         if selects_subset:
             # A selector's windows depend on its selections: each is counted
             # when it is scheduled.
             total_work = len(work_queue)
         else:
             total_work = sum(
-                self._count_windows(len(r.candidates), rank_start, rank_end, window_size, stride)
+                scheduler.count_windows(
+                    len(r.candidates), rank_start, rank_end, max_window_size=window_size
+                )
                 for r in rerank_results
             )
         progress = tqdm(total=total_work, desc="Sliding windows")
@@ -517,7 +500,8 @@ class ListwiseRankLLM(RankLLM, ABC):
 
         pending_tasks: set = set()
 
-        async def _process_one(idx: int, s: int, e: int) -> None:
+        async def _process_one(idx: int, window: Window) -> None:
+            s, e = window.start, window.end
             async with semaphore:
                 prompt, in_tok = self.create_prompt(rerank_results[idx], s, e)
                 if logging:
@@ -535,28 +519,28 @@ class ListwiseRankLLM(RankLLM, ABC):
                 )
                 progress.update(1)
 
+                plan = plans[idx]
                 if selects_subset:
                     num_selected = self._num_selected(llm_out[0], e - s)
-                    if s == rank_start:
-                        self._keep_final_selection(rerank_results[idx], rank_start, num_selected)
-                        return
-                    next_start, next_end = self._next_selection_window(
-                        s, num_selected, window_size, rank_start
+                    self._warn_if_selected_whole_window(
+                        window, num_selected, window_size, rank_start
                     )
+                    plan.complete(window, num_selected)
+                    if plan.keep is not None:
+                        self._keep_final_selection(rerank_results[idx], rank_start, plan.keep)
+                        return
                     progress.total += 1
                     progress.refresh()
                 else:
-                    next_end = e - stride
-                    next_start = s - stride
-                    next_start = max(next_start, rank_start)
-                if next_end > next_start and s != rank_start:
-                    task = asyncio.ensure_future(_process_one(idx, next_start, next_end))
+                    plan.complete(window)
+                for next_window in plan.ready():
+                    task = asyncio.ensure_future(_process_one(idx, next_window))
                     pending_tasks.add(task)
                     task.add_done_callback(pending_tasks.discard)
 
         async def _run_all() -> None:
-            for idx, s, e in work_queue:
-                task = asyncio.ensure_future(_process_one(idx, s, e))
+            for idx, window in work_queue:
+                task = asyncio.ensure_future(_process_one(idx, window))
                 pending_tasks.add(task)
                 task.add_done_callback(pending_tasks.discard)
             while pending_tasks:
@@ -707,7 +691,6 @@ class ListwiseRankLLM(RankLLM, ABC):
         Returns:
             Result: The result object after applying the sliding window technique.
         """
-        stride = self._stride
         window_size = min(self._window_size, top_k_retrieve)
         rerank_result = Result(
             query=copy.deepcopy(request.query),
@@ -716,10 +699,19 @@ class ListwiseRankLLM(RankLLM, ABC):
         )
         if shuffle_candidates:
             self.shuffle_and_rescore([rerank_result], rank_start, rank_end)
-        end_pos = rank_end
-        start_pos = max(rank_end - window_size, rank_start)
         selects_subset = self._selects_subset()
-        while end_pos > start_pos:
+        # This loop has always started at rank_end as given (its callers cap it at
+        # the number of candidates), so the plan is not capped here either.
+        plan = self._get_scheduler().plan(
+            rank_end,
+            rank_start,
+            rank_end,
+            selects_subset=selects_subset,
+            max_window_size=window_size,
+        )
+        while not plan.done:
+            (window,) = plan.ready()
+            start_pos, end_pos = window.start, window.end
             if selects_subset:
                 # A selector's next window depends on how many it selected.
                 prompt, in_token_count = self.create_prompt(rerank_result, start_pos, end_pos)
@@ -736,12 +728,10 @@ class ListwiseRankLLM(RankLLM, ABC):
                     populate_invocations_history,
                 )
                 num_selected = self._num_selected(llm_out[0], window_len)
-                if start_pos == rank_start:
-                    self._keep_final_selection(rerank_result, rank_start, num_selected)
-                    break
-                start_pos, end_pos = self._next_selection_window(
-                    start_pos, num_selected, window_size, rank_start
-                )
+                self._warn_if_selected_whole_window(window, num_selected, window_size, rank_start)
+                plan.complete(window, num_selected)
+                if plan.keep is not None:
+                    self._keep_final_selection(rerank_result, rank_start, plan.keep)
                 continue
             rerank_result = self.permutation_pipeline(
                 rerank_result,
@@ -750,11 +740,7 @@ class ListwiseRankLLM(RankLLM, ABC):
                 logging,
                 populate_invocations_history=populate_invocations_history,
             )
-            # Once the first candidate is included, further windows are redundant.
-            if start_pos == rank_start:
-                break
-            end_pos -= stride
-            start_pos = max(start_pos - stride, rank_start)
+            plan.complete(window)
         return rerank_result
 
     def get_ranking_cost_upperbound(
@@ -772,9 +758,7 @@ class ListwiseRankLLM(RankLLM, ABC):
             Tuple[float, int]: A tuple object containing the cost and the total number of tokens used (input tokens + output tokens).
         """
         # For every prompt generated for every query assume the max context size is used.
-        num_prompts = self._count_windows(
-            rank_end, max(rank_start, 0), rank_end, self._window_size, self._cost_stride()
-        )
+        num_prompts = self._cost_scheduler().count_windows(rank_end, max(rank_start, 0), rank_end)
         input_token_count = num_q * num_prompts * (self._context_size - self.num_output_tokens())
         output_token_count = num_q * num_prompts * self.num_output_tokens()
         cost = (
@@ -802,25 +786,20 @@ class ListwiseRankLLM(RankLLM, ABC):
         """
         input_token_count = 0
         output_token_count = 0
-        window_size = self._window_size
         # For a selector template the windows depend on its selections; this
-        # counts the most it can need (see _cost_stride).
-        stride = self._cost_stride()
+        # counts the most it can need (see _cost_scheduler).
+        scheduler = self._cost_scheduler()
         # Go through the retrieval result using the sliding window and count the number of tokens for generated prompts.
         # This is an estimated cost analysis since the actual prompts' length will depend on the ranking.
         rank_start = max(rank_start, 0)
         for result in tqdm(retrieved_results):
-            end_pos = min(rank_end, len(result.candidates))
-            start_pos = max(end_pos - window_size, rank_start)
-            num_prompts = self._count_windows(
-                len(result.candidates), rank_start, rank_end, window_size, stride
-            )
-            for _ in range(num_prompts):
-                prompt, _ = self.create_prompt(result, start_pos, end_pos)
-                input_token_count += self.get_num_tokens(prompt)
-                output_token_count += self.num_output_tokens()
-                end_pos -= stride
-                start_pos = max(start_pos - stride, rank_start)
+            plan = scheduler.plan(len(result.candidates), rank_start, rank_end)
+            while not plan.done:
+                for window in plan.ready():
+                    prompt, _ = self.create_prompt(result, window.start, window.end)
+                    input_token_count += self.get_num_tokens(prompt)
+                    output_token_count += self.num_output_tokens()
+                    plan.complete(window)
         cost = (
             input_token_count * self.cost_per_1k_token(input_token=True)
             + output_token_count * self.cost_per_1k_token(input_token=False)

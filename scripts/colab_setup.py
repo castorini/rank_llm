@@ -51,6 +51,13 @@ java_version = sh(f"{shlex.quote(str(java_home / 'bin' / 'java'))} -version")
 if not re.search(r'\bversion "21(?:\.|\")', java_version):
     raise SystemExit(f"Expected Java 21 at {java_home}")
 
+# Pyserini 2.4.0 parses trec_eval's stdout as metric rows. Keep HotSpot's
+# Colab cgroup warnings on stderr so they do not reach that parser.
+cgroup_logging = "-Xlog:os+container=off:stdout -Xlog:os+container=warning:stderr"
+java_options = os.environ.get("JDK_JAVA_OPTIONS", "")
+if cgroup_logging not in java_options:
+    os.environ["JDK_JAVA_OPTIONS"] = f"{java_options} {cgroup_logging}".strip()
+
 # Reuse an existing checkout so reruns preserve local edits and results.
 checkout = Path("/content/rank_llm")
 if not checkout.exists():
@@ -84,5 +91,6 @@ cli = Path(sysconfig.get_path("scripts")) / "rank-llm"
 sh(f"{shlex.quote(str(cli))} --help")
 print(f"\nCLI installed at {cli}; add {cli.parent} to your console PATH if needed.")
 print(f"For a separate console: export JAVA_HOME={shlex.quote(str(java_home))}")
+print(f'export JDK_JAVA_OPTIONS="${{JDK_JAVA_OPTIONS:+$JDK_JAVA_OPTIONS }}{cgroup_logging}"')
 
 print("\nsetup ok")
