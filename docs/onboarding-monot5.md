@@ -406,11 +406,11 @@ If you have any questions, look at previous pull requests for examples.
 
 | monoT5 DL19 | Frequency |
 |-------------|-----------|
-| 0.7043      | 11        |
+| 0.7043      | 12        |
 
 | monoT5 DL20 | Frequency |
 |-------------|-----------|
-| 0.6771      | 13        |
+| 0.6771      | 14        |
 
 ### Entries
 
@@ -429,3 +429,4 @@ If you have any questions, look at previous pull requests for examples.
 + Results reproduced by [@nahid2003131](https://github.com/nahid2003131) on 2026-12-16 (commit [`4c72d2a`](https://github.com/castorini/rank_llm/commit/4c72d2a6d9eb4cb989a0249e776a84e8dffdb62d))
 + Results reproduced by [@MuhammadBilalKhan267](https://github.com/MuhammadBilalKhan267) on 2026-12-17 (commit [`4c72d2a`](https://github.com/castorini/rank_llm/commit/4c72d2a6d9eb4cb989a0249e776a84e8dffdb62d))
 + Results reproduced by [@afroza-akter-cuet](https://github.com/afroza-akter-cuet) on 2026-12-22 (commit [`009bd6e`](https://github.com/castorini/rank_llm/commit/009bd6e901c6843207cd31301c5e007252387f4e))
++ Results reproduced by [@aboodsalman](https://github.com/aboodsalman) on 2026-12-30 (commit [`7ea55f4`](https://github.com/castorini/rank_llm/commit/7ea55f479c1d650fa8103bb5635e083d05e4e9f9))
