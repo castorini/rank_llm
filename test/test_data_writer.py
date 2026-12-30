@@ -21,6 +21,33 @@ def _result(qid: str) -> Result:
     )
 
 
+class TestTrecRanking(unittest.TestCase):
+    def test_preserves_order_within_ties_without_mutating_candidates(self):
+        # trec_eval sorts by score, then by descending docid, ignoring the rank column.
+        for scores, expected in (
+            ([0.0, 0.0, 0.0], ["A", "B", "C"]),
+            ([0.9, 0.5, 0.5], ["A", "B", "C"]),
+            ([0.5, 0.5, 0.9], ["C", "A", "B"]),
+            ([0.9, 0.5, 0.1], ["A", "B", "C"]),
+        ):
+            with self.subTest(scores=scores), tempfile.TemporaryDirectory() as directory:
+                result = Result(
+                    query=Query(text="query", qid="q1"),
+                    candidates=[
+                        Candidate(docid=docid, score=score, doc={})
+                        for docid, score in zip(["A", "B", "C"], scores, strict=True)
+                    ],
+                )
+                filename = Path(directory) / "ranking.txt"
+                DataWriter(result).write_in_trec_eval_format(str(filename))
+                rows = [line.split() for line in filename.read_text().splitlines()]
+                ranked = sorted(rows, key=lambda row: (float(row[4]), row[2]), reverse=True)
+                self.assertEqual([row[2] for row in ranked], expected)
+                self.assertEqual([c.score for c in result.candidates], scores)
+                if len(set(scores)) == len(scores):
+                    self.assertEqual([float(row[4]) for row in rows], scores)
+
+
 class TestDataWriterAppend(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()

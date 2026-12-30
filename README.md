@@ -239,6 +239,12 @@ must contain a JSON array or be empty; the writer adds the new records to that
 array or starts a new one.
 JSONL and TREC output append lines as usual.
 
+`trec_eval` sorts by score and breaks ties by document ID, ignoring the rank column.
+For queries with tied scores, TREC export and `EvalFunction.from_results` use scores
+from N down to 1 after a stable descending score sort. This preserves listwise order among tied
+candidates, including passages supplied without scores. Queries with distinct scores
+keep their scores. JSON and JSONL always retain the original scores.
+
 # End-to-end Run and 2CR
 If you are interested in running retrieval and reranking end-to-end or reproducing the results from the [reference papers](#✨-references), `rank-llm rerank` is the canonical command. `run_rank_llm.py` remains available as a compatibility wrapper for older automation.
 

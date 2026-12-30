@@ -4,7 +4,7 @@ from contextlib import redirect_stdout
 from io import StringIO
 
 from rank_llm._optional import missing_extra_error
-from rank_llm.data import Result
+from rank_llm.data import DataWriter, Result
 
 
 def _require_trec_eval():
@@ -63,11 +63,6 @@ class EvalFunction:
         """
         # Convert the list of Result objects to a temporary run file format
         temp_run_file = tempfile.NamedTemporaryFile(delete=False, mode="w", suffix=".txt").name
-        with open(temp_run_file, "w") as file:
-            for result in results:
-                qid = result.query.qid
-                for rank, cand in enumerate(result.candidates, start=1):
-                    file.write(f"{qid} Q0 {cand.docid} {rank} {cand.score} rank_llm\n")
         # make a deep copy of eval_args to preserve its default value for the next run
         args = []
         if eval_args is None:
@@ -76,6 +71,7 @@ class EvalFunction:
         args.append(qrels)
         args.append(temp_run_file)
         try:
+            DataWriter(results).write_in_trec_eval_format(temp_run_file)
             return EvalFunction.eval(args)
         finally:
             os.remove(temp_run_file)

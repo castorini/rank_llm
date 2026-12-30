@@ -165,5 +165,12 @@ class DataWriter:
         with open(filename, "a" if self._append else "w") as f:
             for d in self._data:
                 qid = d.query.qid
+                scores = [cand.score for cand in d.candidates]
+                if len(set(scores)) != len(scores):
+                    # trec_eval ignores the rank column and breaks ties by docid.
+                    # Stable sorting keeps the reranker's order within each tie.
+                    order = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)
+                    for position, index in enumerate(order):
+                        scores[index] = len(order) - position
                 for rank, cand in enumerate(d.candidates, start=1):
-                    f.write(f"{qid} Q0 {cand.docid} {rank} {cand.score} rank_llm\n")
+                    f.write(f"{qid} Q0 {cand.docid} {rank} {scores[rank - 1]} rank_llm\n")
