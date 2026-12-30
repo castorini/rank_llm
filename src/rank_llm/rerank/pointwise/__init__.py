@@ -23,6 +23,13 @@ try:
 except ImportError:
     PointwiseVLLM = None
 
+try:
+    from .rlhn_reranker import RLHNReranker
+except ImportError:
+    RLHNReranker = None
+
 __all__ = ["GaggleReranker", "JinaReranker", "MonoT5", "MonoELECTRA"]
 if PointwiseVLLM is not None:
     __all__.append("PointwiseVLLM")
+if RLHNReranker is not None:
+    __all__.append("RLHNReranker")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any
 
 from rank_llm.cli.adapters import make_data_artifact, serialize_data
@@ -10,6 +11,7 @@ from rank_llm.cli.operations import normalize_direct_rerank_input, run_mcp_reran
 from rank_llm.cli.responses import CommandResponse
 from rank_llm.cli.spec import EXIT_CODES
 from rank_llm.rerank import Reranker
+from rank_llm.rerank.reranker import LISTWISE_BATCH_SIZE, POINTWISE_BATCH_SIZE, TEMPLATES
 
 
 @dataclass
@@ -17,7 +19,7 @@ class ServerConfig:
     host: str = "0.0.0.0"
     port: int = 8082
     model_path: str = ""
-    batch_size: int = 32
+    batch_size: int | None = None
     top_k_rerank: int = -1
     context_size: int = 4096
     num_gpus: int = 1
@@ -185,7 +187,34 @@ def _merge_config_with_payload(payload: dict[str, Any], *, config: ServerConfig)
 
 
 def _cache_key(config: ServerConfig) -> tuple[tuple[str, Any], ...]:
-    return tuple((field_name, getattr(config, field_name)) for field_name in _RERANKER_CACHE_FIELDS)
+    model = config.model_path.lower()
+    provider_backend = config.use_openrouter or config.use_litellm
+    pointwise_vllm = bool(config.base_url and config.pointwise_vllm and not provider_backend)
+    local_model = not (
+        provider_backend or config.use_azure_openai or config.base_url or "gpt" in config.model_path
+    )
+    if local_model and ("gaggle-reranker" in model or "qwen2.5-3b-rlhn-680k-reranker" in model):
+        template_name = (
+            "gaggle_template.yaml" if "gaggle-reranker" in model else "rlhn_reranker_template.yaml"
+        )
+        template = config.prompt_template_path or TEMPLATES / template_name
+        return (
+            ("model_path", config.model_path),
+            ("batch_size", config.batch_size or POINTWISE_BATCH_SIZE),
+            ("prompt_template_path", str(Path(template).resolve())),
+        )
+    batch_size = config.batch_size
+    if batch_size is None:
+        if pointwise_vllm:
+            batch_size = POINTWISE_BATCH_SIZE
+        elif local_model and "jina-reranker" in model:
+            batch_size = 1
+        else:
+            batch_size = LISTWISE_BATCH_SIZE
+    return tuple(
+        (field_name, batch_size if field_name == "batch_size" else getattr(config, field_name))
+        for field_name in _RERANKER_CACHE_FIELDS
+    )
 
 
 def initialize_reranker(

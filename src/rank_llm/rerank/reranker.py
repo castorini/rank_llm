@@ -13,6 +13,8 @@ from rank_llm.rerank.api_keys import (
 from rank_llm.rerank.rankllm import RankLLM
 
 TEMPLATES = files("rank_llm.rerank.prompt_templates")
+POINTWISE_BATCH_SIZE = 16
+LISTWISE_BATCH_SIZE = 32
 
 
 class Reranker:
@@ -247,7 +249,7 @@ class Reranker:
                 ("few_shot_file", None),
                 ("window_size", 20),
                 ("stride", 10),
-                ("batch_size", 32),
+                ("batch_size", LISTWISE_BATCH_SIZE),
                 ("reasoning_effort", None),
                 ("max_passage_words", 300),
             ]
@@ -328,7 +330,7 @@ class Reranker:
                     (TEMPLATES / "pointwise_vllm_template.yaml"),
                 ),
                 ("context_size", 8192),
-                ("batch_size", 32),
+                ("batch_size", POINTWISE_BATCH_SIZE),
                 ("max_concurrent_llm_calls", None),
                 ("disable_thinking_extra_body", True),
                 ("max_passage_words", 300),
@@ -634,6 +636,16 @@ class Reranker:
                 batch_size=batch_size,
             )
             print(f"Completed loading {model_path}")
+        elif "qwen2.5-3b-rlhn-680k-reranker" in model_path.lower():
+            from rank_llm.rerank.pointwise.rlhn_reranker import RLHNReranker
+
+            model_coordinator = RLHNReranker(
+                model=model_path,
+                prompt_template_path=kwargs.get("prompt_template_path")
+                or TEMPLATES / "rlhn_reranker_template.yaml",
+                device=kwargs.get("device", "cuda"),
+                batch_size=kwargs.get("batch_size") or POINTWISE_BATCH_SIZE,
+            )
         elif "gaggle-reranker" in model_path.lower():
             from rank_llm.rerank.pointwise.gaggle_reranker import GaggleReranker
 
@@ -642,7 +654,7 @@ class Reranker:
                 prompt_template_path=kwargs.get("prompt_template_path")
                 or TEMPLATES / "gaggle_template.yaml",
                 device=kwargs.get("device", "cuda"),
-                batch_size=kwargs.get("batch_size", 16),
+                batch_size=kwargs.get("batch_size") or POINTWISE_BATCH_SIZE,
             )
         elif "jina-reranker" in model_path.lower():
             from rank_llm.rerank.pointwise.jina_reranker import JinaReranker

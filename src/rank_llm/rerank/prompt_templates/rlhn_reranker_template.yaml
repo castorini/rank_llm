@@ -1,0 +1,2 @@
+method: pointwise
+body: "query: {query} passage: {doc_content}"

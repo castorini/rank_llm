@@ -145,7 +145,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=RetrievalMethod,
         choices=list(RetrievalMethod),
     )
-    rerank_model.add_argument("--batch-size", dest="batch_size", type=int, default=32)
+    rerank_model.add_argument("--batch-size", dest="batch_size", type=int)
     rerank_input.add_argument("--top-k-candidates", dest="top_k_candidates", type=int, default=100)
     rerank_input.add_argument("--top-k-rerank", dest="top_k_rerank", type=int, default=-1)
     rerank_input.add_argument("--max-queries", dest="max_queries", type=int, default=-1)
