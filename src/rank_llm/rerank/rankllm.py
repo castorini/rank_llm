@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import random
 import warnings
 from abc import ABC, abstractmethod
 from enum import Enum
@@ -13,6 +14,17 @@ from rank_llm.data import Request, Result
 from rank_llm.rerank.inference_handler import BaseInferenceHandler
 
 logger = logging.getLogger(__name__)
+
+
+def shuffle_and_rescore(rerank_results: list[Result], rank_start: int, rank_end: int) -> None:
+    """Shuffle candidates in ``[rank_start, rank_end)`` and rescore all candidates with ``1 / rank``."""
+    for rerank_result in rerank_results:
+        rerank_result.candidates[rank_start:rank_end] = random.sample(
+            rerank_result.candidates[rank_start:rank_end],
+            len(rerank_result.candidates[rank_start:rank_end]),
+        )
+        for i, cand in enumerate(rerank_result.candidates):
+            cand.score = 1.0 / (i + 1)
 
 
 # TODO(issue #236): Need to remove this after all the inference handlers are added

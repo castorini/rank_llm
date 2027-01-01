@@ -3,7 +3,6 @@ import copy
 import inspect
 import logging
 import math
-import random
 from abc import ABC
 from collections import deque
 from collections.abc import Callable
@@ -17,7 +16,7 @@ from rank_llm.rerank.listwise.response_utils import clean_ranking_response
 from rank_llm.rerank.listwise.singleturn_listwise_inference_handler import (
     SUBSET_SELECTION_KEY,
 )
-from rank_llm.rerank.rankllm import PromptMode, RankLLM
+from rank_llm.rerank.rankllm import PromptMode, RankLLM, shuffle_and_rescore
 from rank_llm.scheduling import Scheduler, SlidingWindowScheduler, Window
 from rank_llm.utils import default_device
 
@@ -352,15 +351,7 @@ class ListwiseRankLLM(RankLLM, ABC):
             rank_start (int): Start index for ranking.
             rank_end (int): End index for ranking.
         """
-        for rerank_result in rerank_results:
-            # Shuffle rerank_result hits between rank_start and rank_end
-            rerank_result.candidates[rank_start:rank_end] = random.sample(
-                rerank_result.candidates[rank_start:rank_end],
-                len(rerank_result.candidates[rank_start:rank_end]),
-            )
-            # Rescore all candidates with 1/rank
-            for i, cand in enumerate(rerank_result.candidates):
-                cand.score = 1.0 / (i + 1)
+        shuffle_and_rescore(rerank_results, rank_start, rank_end)
 
     def _selects_subset(self) -> bool:
         """Whether the prompt template declares a selector (`subset_selection: true`)."""
