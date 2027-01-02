@@ -258,7 +258,7 @@ If you have any questions, look at previous pull requests for examples.
 |-----------------|-----------|
 | 0.7864          | 1         |
 | 0.7856          | 1         |
-| 0.7830          | 1         |
+| 0.7830          | 2         |
 | 0.7817          | 1         |
 | 0.7811          | 1         |
 | 0.7798          | 4         |
@@ -280,7 +280,7 @@ If you have any questions, look at previous pull requests for examples.
 | 0.8169          | 1         |
 | 0.8162          | 3         |
 | 0.8154          | 2         |
-| 0.8152          | 1         |
+| 0.8152          | 2         |
 | 0.8151          | 1         |
 | 0.8147          | 1         |
 | 0.8144          | 2         |
@@ -317,6 +317,7 @@ If you have any questions, look at previous pull requests for examples.
 + Results reproduced by [@ErfanMohammdpour](https://github.com/ErfanMohammdpour) on 2026-12-14 (commit [`a345f4a`](https://github.com/castorini/rank_llm/commit/a345f4ad750c81ce4d9cfc498949b97203c1999b))
 + Results reproduced by [@phl-blu](https://github.com/phl-blu) on 2026-12-14 (commit [`a345f4a`](https://github.com/castorini/rank_llm/commit/a345f4ad750c81ce4d9cfc498949b97203c1999b))
 + Results reproduced by [@Anushagarg25](https://github.com/Anushagarg25) on 2026-12-15 (commit [`a345f4a`](https://github.com/castorini/rank_llm/commit/a345f4ad750c81ce4d9cfc498949b97203c1999b))
++ Results reproduced by [@Md7tz](https://github.com/Md7tz) on 2026-12-15 (commit [`4c72d2a`](https://github.com/castorini/rank_llm/commit/4c72d2a6d9eb4cb989a0249e776a84e8dffdb62d))
 + Results reproduced by [@nahid2003131](https://github.com/nahid2003131) on 2026-12-17 (commit [`13f3bca`](https://github.com/castorini/rank_llm/commit/13f3bcae16a91ab630b8f7a08f4da674812a53fd))
 + Results reproduced by [@MuhammadBilalKhan267](https://github.com/MuhammadBilalKhan267) on 2026-12-17 (commit [`4c72d2a`](https://github.com/castorini/rank_llm/commit/4c72d2a6d9eb4cb989a0249e776a84e8dffdb62d))
 + Results reproduced by [@karanverma](https://github.com/karanverma) on 2026-12-17 (commit [`13f3bca`](https://github.com/castorini/rank_llm/commit/13f3bcae16a91ab630b8f7a08f4da674812a53fd))
