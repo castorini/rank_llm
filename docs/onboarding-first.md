@@ -136,6 +136,7 @@ If you have any questions, look at previous pull requests for examples.
 | 0.7748            | 1         |
 | 0.7739            | 3         |
 | 0.7723            | 4         |
+| 0.7701            | 1         |
 | 0.7699            | 1         |
 | 0.7695            | 1         |
 | 0.7690            | 1         |
@@ -145,7 +146,7 @@ If you have any questions, look at previous pull requests for examples.
 |-------------------|-----------|
 | 0.7906            | 1         |
 | 0.7904            | 1         |
-| 0.7900            | 3         |
+| 0.7900            | 4         |
 | 0.7893            | 1         |
 | 0.7892            | 1         |
 | 0.7889            | 1         |
@@ -196,3 +197,4 @@ If you have any questions, look at previous pull requests for examples.
 + Results reproduced by [@karanverma](https://github.com/karanverma) on 2026-12-17 (commit [`13f3bca`](https://github.com/castorini/rank_llm/commit/13f3bcae16a91ab630b8f7a08f4da674812a53fd))
 + Results reproduced by [@MuhammadBilalKhan267](https://github.com/MuhammadBilalKhan267) on 2026-12-17 (commit [`4c72d2a`](https://github.com/castorini/rank_llm/commit/4c72d2a6d9eb4cb989a0249e776a84e8dffdb62d))
 + Results reproduced by [@s4natk](https://github.com/s4natk) on 2026-12-31 (commit [`90fa463`](https://github.com/castorini/rank_llm/commit/90fa4638015e8521cb3dea2aaa40e28178c6c137))
++ Results reproduced by [@stallionn](https://github.com/stallionn) on 2027-01-02 (commit [`b398f87`](https://github.com/castorini/rank_llm/commit/b398f87a1a1edbb8f52fbc4c137b42996445b994))

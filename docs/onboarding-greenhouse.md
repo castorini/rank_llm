@@ -195,13 +195,13 @@ If you have any questions, look at previous pull requests for examples.
 | 0.7561      | 1         |
 | 0.7560      | 2         |
 | 0.7552      | 5         |
-| 0.7545      | 1         |
+| 0.7545      | 2         |
 | 0.7541      | 2         |
 
 | Gaggle TREC-COVID | Frequency |
 |-------------------|-----------|
 | 0.8564            | 3         |
-| 0.8563            | 6         |
+| 0.8563            | 7         |
 | 0.8561            | 2         |
 
 ### Entries
@@ -218,3 +218,4 @@ If you have any questions, look at previous pull requests for examples.
 + Results reproduced by [@Quaden2307](https://github.com/Quaden2307) on 2026-12-22 (commit [`009bd6e`](https://github.com/castorini/rank_llm/commit/009bd6e901c6843207cd31301c5e007252387f4e))
 + Results reproduced by [@nabirarashid](https://github.com/nabirarashid) on 2026-12-29 (commit [`009bd6e`](https://github.com/castorini/rank_llm/commit/009bd6e901c6843207cd31301c5e007252387f4e))
 + Results reproduced by [@s4natk](https://github.com/s4natk) on 2026-12-31 (commit [`90fa463`](https://github.com/castorini/rank_llm/commit/90fa4638015e8521cb3dea2aaa40e28178c6c137))
++ Results reproduced by [@stallionn](https://github.com/stallionn) on 2027-01-02 (commit [`b398f87`](https://github.com/castorini/rank_llm/commit/b398f87a1a1edbb8f52fbc4c137b42996445b994))
