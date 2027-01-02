@@ -171,3 +171,9 @@ for index_name in IMPACT_INDEX_INFO:
         INDICES["SPLADE++_EnsembleDistil_ONNX"][index_name] = index_name
     elif "splade-v3" in index_name:
         INDICES["splade_v3"][index_name] = index_name
+        # BRIGHT uses the unsuffixed dataset name for topics, qrels and the
+        # document reader. Only the impact searcher needs the SPLADE suffix.
+        if index_name.startswith("bright-") and index_name.endswith(".splade-v3"):
+            dataset = index_name.removesuffix(".splade-v3")
+            if dataset in INDICES["bm25"]:
+                INDICES["splade_v3"].setdefault(dataset, index_name)
